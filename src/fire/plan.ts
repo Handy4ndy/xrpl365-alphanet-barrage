@@ -49,7 +49,8 @@ export function formatPlanConfirm(ps: PlanStatsPreview, laneCount: number): stri
     ps.expectedErrors > 0 ? ` (including ~${ps.expectedErrors} expected failures)` : "";
   return (
     `Fire ${laneCount} lane(s)? Each lane submits ${approx}${ps.stepsPerLane} transactions` +
-    `${errBit}, with time gates of about ${mins} minutes.` +
+    `${errBit}. One lap often takes about 1½ hours or longer` +
+    ` (ledger time gates alone are about ${mins} minutes).` +
     ` Continuous waits for every lane before the next lap.`
   );
 }

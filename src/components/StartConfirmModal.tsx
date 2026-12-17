@@ -35,7 +35,7 @@ export function StartConfirmModal({
 }: Props) {
   const titleId = useId();
   const confirmRef = useRef<HTMLButtonElement>(null);
-  const mins = Math.max(1, Math.round(stats.timeGateSec / 60));
+  const gateMins = Math.max(1, Math.round(stats.timeGateSec / 60));
   const approx = stats.alphaApprox ? "~" : "";
 
   useEffect(() => {
@@ -73,7 +73,7 @@ export function StartConfirmModal({
           </h2>
           <p className="mb-muted-text mb-modal-lead">
             One run fires the full AlphaNet matrix on every ready key lane. Stay on Barrage or open the Reel while it
-            runs.
+            runs. Plan on about 1½ hours or more for one lap.
           </p>
         </header>
 
@@ -81,10 +81,14 @@ export function StartConfirmModal({
           <Stat label="Lanes" value={String(laneCount)} />
           <Stat label="Tx / lane" value={`${approx}${stats.stepsPerLane}`} />
           <Stat label="Expected fails" value={`~${stats.expectedErrors}`} />
-          <Stat label="Time gates" value={`~${mins} min`} />
+          <Stat label="Rough time" value="~1½ hr+" />
         </div>
 
         <ul className="mb-modal-list">
+          <li>
+            <strong>Expect a long run.</strong> One full lap often takes about 1½ hours or longer. That is normal.
+            Ledger time gates are only about {gateMins} minutes. Signing, submits, and waits fill the rest.
+          </li>
           <li>
             Each lane runs the core set (payments, escrow, DEX, NFT, MPT, vaults, lending), then every Alpha rail:
             Passkeys, Firewall, Beneficiary, Subscriptions, Smart contracts, and more.
@@ -94,8 +98,8 @@ export function StartConfirmModal({
           </li>
           {continuous ? (
             <li>
-              <strong>Continuous</strong> is on. Up to <strong>3 laps</strong>, then auto-stop. Between laps, Bank and
-              lab wallets refill.
+              <strong>Continuous</strong> is on. Up to <strong>3 laps</strong>, then auto-stop. That can mean several
+              hours. Between laps, Bank and lab wallets refill.
             </li>
           ) : (
             <li>One lap only. Turn on Continuous before Start for up to 3 laps.</li>

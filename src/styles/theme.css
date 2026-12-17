@@ -757,8 +757,17 @@ body {
   font-size: 1.125rem;
   font-weight: 600;
   color: var(--mb-primary-em);
-  line-height: 1;
+  line-height: 1.15;
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 479px) {
+  .mb365 .mb-start-stat-value {
+    font-size: 1rem;
+  }
 }
 
 .mb365 .mb-modal-list {
