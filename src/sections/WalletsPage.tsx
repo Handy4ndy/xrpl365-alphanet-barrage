@@ -57,6 +57,11 @@ export function WalletsPage({ status, onGoBarrage }: Props) {
   const missing = useMemo(() => missingCastSlots(wallets), [wallets]);
   const expected = expectedCastCount();
   const castReady = !busy && missing.length === 0 && wallets.length >= expected;
+  const keyPhrase = useMemo(() => {
+    const labels = ALPHA_KEY_TYPES.map((k) => KEY_LABEL[k]);
+    if (labels.length <= 1) return labels[0] ?? "";
+    return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+  }, []);
   const bank = wallets.find((w) => w.name === "Bank" && w.laneId === BANK_LANE);
   const claw = wallets.find((w) => w.name === "Clawback Issuer" && w.laneId === CLAWBACK_LANE);
 
@@ -75,23 +80,23 @@ export function WalletsPage({ status, onGoBarrage }: Props) {
 
   const onCreateFund = useCallback(async () => {
     setBusy(true);
-    setToast({ text: "Starting cast…", kind: "progress" });
+    setToast({ text: "Starting lab wallets…", kind: "progress" });
     try {
       const result = await createAndFundFullCast(onProgress);
       await reload();
       setToast({
-        text: `Done. Created ${result.created} wallet(s), ${result.payments} Bank Batch/Payment submit(s). Cast ${result.wallets.length}/${expected}.`,
+        text: `Done. Created ${result.created} wallet(s), ${result.payments} Bank Batch/Payment submit(s). ${result.wallets.length}/${expected} ready.`,
         kind: "ok",
       });
     } catch (e) {
       await reload();
-      setToast({ text: (e as Error).message || "Create & fund cast failed", kind: "error" });
+      setToast({ text: (e as Error).message || "Create and fund wallets failed", kind: "error" });
     } finally {
       setBusy(false);
     }
   }, [onProgress, reload, expected]);
 
-  /** Barrage Setup button: land here and auto-run Create & fund cast once. */
+  /** Barrage Setup button: land here and auto-run Create & fund wallets once. */
   useEffect(() => {
     let flag = false;
     try {
@@ -106,10 +111,10 @@ export function WalletsPage({ status, onGoBarrage }: Props) {
   }, []);
 
   const onClear = async () => {
-    if (!window.confirm("Clear every Barrage wallet from this browser? Seeds cannot be recovered.")) return;
+    if (!window.confirm("Clear every lab wallet from this browser? Seeds cannot be recovered.")) return;
     setBusy(true);
     await clearCastWallets();
-    setToast({ text: "Cast cleared.", kind: "ok" });
+    setToast({ text: "Lab wallets cleared.", kind: "ok" });
     await reload();
     setBusy(false);
   };
@@ -118,27 +123,27 @@ export function WalletsPage({ status, onGoBarrage }: Props) {
     <div style={{ display: "grid", gap: 14 }}>
       <PageHeader
         title="Wallets"
-        blurb="Create and fund the cast for every AlphaNet key type. Keys stay in this browser."
+        blurb="Create and fund lab wallets for every AlphaNet key type. Keys stay in this browser."
         meta={`${wallets.length}/${expected}${status?.error ? ` · ${status.error}` : ""}`}
       />
 
       <div className="mb-card" style={{ padding: 20, display: "grid", gap: 16 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <div>
+          <div style={{ minWidth: 0, flex: "1 1 280px" }}>
             <p className="mb-label" style={{ margin: 0 }}>
-              Full cast
+              Lab wallets
             </p>
-            <p className="mb-muted-text" style={{ margin: "6px 0 0", fontSize: 13 }}>
-              Shared Bank + Clawback · {LANE_NAMES.join("/")} × {ALPHA_KEY_TYPES.length} key types
-              {missing.length ? ` · ${missing.length} still to generate` : " · complete"}
+            <p className="mb-muted-text" style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.5, maxWidth: 42 * 16 }}>
+              Shared Bank and Clawback for the lab. Alice, Bob, Carol and Issuer for each key type: {keyPhrase}.{" "}
+              {missing.length ? `${missing.length} left to create.` : "Ready."}
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <button type="button" className="mb-btn mb-btn-primary" disabled={busy} onClick={() => void onCreateFund()} data-testid="xb-create-fund-cast">
-              {busy ? "Working…" : "Create & fund cast"}
+              {busy ? "Working…" : "Create & fund wallets"}
             </button>
             <button type="button" className="mb-btn mb-btn-danger" disabled={busy || !wallets.length} onClick={() => void onClear()}>
-              Clear cast
+              Clear wallets
             </button>
           </div>
         </div>

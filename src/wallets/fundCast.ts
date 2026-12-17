@@ -275,7 +275,7 @@ export async function fundCastFromBank(
         bankSpend = await spendable(client, bank.address);
       }
       if (bankSpend == null || bankSpend < needDrops + RESERVE_BASE) {
-        throw new Error("Bank spendable too low to fund cast");
+        throw new Error("Bank spendable too low to fund lab wallets");
       }
     };
 

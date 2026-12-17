@@ -95,7 +95,7 @@ export function StartConfirmModal({
           {continuous ? (
             <li>
               <strong>Continuous</strong> is on. Up to <strong>3 laps</strong>, then auto-stop. Between laps, Bank and
-              cast wallets refill.
+              lab wallets refill.
             </li>
           ) : (
             <li>One lap only. Turn on Continuous before Start for up to 3 laps.</li>

@@ -31,7 +31,7 @@ export const PAGE_META: Record<AppView, PageMeta> = {
     path: "/wallets",
     title: "Wallets · AlphaNet Barrage · XRPL 365",
     description:
-      "Create and fund the Barrage cast: Bank plus Alice, Bob, Carol and Issuer across classic and post-quantum key types on AlphaNet.",
+      "Create and fund lab wallets: Bank and Clawback, plus Alice, Bob, Carol and Issuer across classic and post-quantum key types on AlphaNet.",
     ogImage: "/og/wallets.png",
     ogImageAlt: "XRPL 365 Barrage Wallets share card",
   },

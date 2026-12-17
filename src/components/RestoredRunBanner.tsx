@@ -117,7 +117,7 @@ export function RestoredRunBanner({ onGoWallets, testId = "xb-restored-note" }: 
       ) : null}
       {canContinue && !ready ? (
         <p className="mb-muted-text" style={{ margin: "8px 0 0", fontSize: 12 }}>
-          Cast wallets needed before Continue.
+          Lab wallets needed before Continue.
           {onGoWallets ? (
             <>
               {" "}

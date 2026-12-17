@@ -197,7 +197,7 @@ export function BarragePage({ onGoReel, onGoWallets }: Props) {
                 userSelect: "none",
                 opacity: running ? 0.7 : 1,
               }}
-              title="Up to 3 laps, then auto-stop. Between laps, Bank refill and cast cleanup. Stats keeps the last 3 runs for compare."
+              title="Up to 3 laps, then auto-stop. Between laps, Bank refill and wallet cleanup. Stats keeps the last 3 runs for compare."
               data-testid="xb-continuous"
             >
               <input
@@ -221,7 +221,7 @@ export function BarragePage({ onGoReel, onGoWallets }: Props) {
               <button
                 type="button"
                 className="mb-btn mb-btn-primary"
-                title="Open Wallets and create the cast"
+                title="Open Wallets and create lab wallets"
                 onClick={() => onGoWallets?.({ autoCreate: true })}
               >
                 Setup

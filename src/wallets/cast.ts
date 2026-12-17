@@ -99,9 +99,9 @@ export async function createAndFundFullCast(onProgress?: FundProgress): Promise<
     await log(`Wallet set already complete (${pool.length}).`);
   }
 
-  await log("Batch funding cast from Bank (one Batch per key lane)…");
+  await log("Batch funding wallets from Bank (one Batch per key lane)…");
   const { payments } = await fundCastFromBank(pool, log);
   pool = await listCastWallets();
-  await log(`Cast ready. ${payments} Bank Batch/Payment submit(s).`);
+  await log(`Lab wallets ready. ${payments} Bank Batch/Payment submit(s).`);
   return { created, payments, wallets: pool };
 }
