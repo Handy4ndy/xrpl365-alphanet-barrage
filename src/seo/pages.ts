@@ -11,7 +11,7 @@ export type PageMeta = {
 };
 
 /** Bump when OG card art changes so share caches refresh. */
-export const OG_CARD_VERSION = 1;
+export const OG_CARD_VERSION = 2;
 
 /** ISO date of the last landing-copy update (shown on the landing page). */
 export const LANDING_UPDATED = "2026-12-17";

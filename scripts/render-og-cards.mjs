@@ -11,6 +11,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.join(__dirname, "../public/og");
 fs.mkdirSync(outDir, { recursive: true });
 
+/** Shown on every card footer so shares point at the live Pages host. */
+const LIVE_HOST = "handy4ndy.github.io/xrpl365-alphanet-barrage";
+
 const PAGES = [
   {
     id: "home",
@@ -21,8 +24,8 @@ const PAGES = [
   {
     id: "wallets",
     kicker: "Wallets",
-    title: "Fund the Barrage cast",
-    blurb: "Bank plus Alice, Bob, Carol and Issuer across classic and post-quantum keys on Network ID 24100.",
+    title: "Fund the lab wallets",
+    blurb: "Bank and Clawback, plus Alice, Bob, Carol and Issuer across classic and post-quantum keys on Network ID 24100.",
   },
   {
     id: "barrage",
@@ -133,8 +136,8 @@ function cardHtml(p) {
       <div class="blurb">${p.blurb}</div>
     </div>
     <div class="foot">
-      <div><strong>XRPL 365</strong> · not affiliated with the XRPL Foundation</div>
-      <div>browser only</div>
+      <div><strong>XRPL 365</strong> · ${LIVE_HOST}</div>
+      <div>browser only · AlphaNet 24100</div>
     </div>
   </div>
 </body>
