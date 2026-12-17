@@ -303,18 +303,28 @@ export function StatsPage() {
               <table className="mb-stats-table">
                 <thead>
                   <tr>
-                    <th rowSpan={2}>Key</th>
-                    {compareRuns.map((r, i) => (
-                      <th key={r.id} colSpan={showFees ? 11 : 9} className="mb-stats-run-head">
-                        <span className="mb-stats-swatch" style={{ background: RUN_HUES[i % RUN_HUES.length] }} />
-                        {r.status === "running" && r.id === (activeRunId || "live") ? "Live" : runLabel(r, i)}
-                        {r.status !== "running" || r.id !== (activeRunId || "live") ? (
-                          <span className={`mb-stats-status ${runStatusLabel(r).cls}`}>{runStatusLabel(r).text}</span>
-                        ) : (
-                          <span className="mb-stats-status is-live">Live</span>
-                        )}
-                      </th>
-                    ))}
+                    <th rowSpan={2} className="mb-stats-key">
+                      Key
+                    </th>
+                    {compareRuns.map((r, i) => {
+                      const isLive = r.status === "running" && r.id === (activeRunId || "live");
+                      const st = runStatusLabel(r);
+                      return (
+                        <th key={r.id} colSpan={showFees ? 11 : 9} className="mb-stats-run-head">
+                          <span className="mb-stats-run-head-inner">
+                            <span className="mb-stats-swatch" style={{ background: RUN_HUES[i % RUN_HUES.length] }} />
+                            {isLive ? (
+                              <span className="mb-stats-status is-live">Live</span>
+                            ) : (
+                              <>
+                                <span className="mb-stats-run-title">{runLabel(r, i)}</span>
+                                <span className={`mb-stats-status ${st.cls}`}>{st.text}</span>
+                              </>
+                            )}
+                          </span>
+                        </th>
+                      );
+                    })}
                   </tr>
                   <tr>
                     {compareRuns.map((r) => (
@@ -328,9 +338,7 @@ export function StatsPage() {
                       <td className="mb-stats-key">{KEY_LABEL[k]}</td>
                       {compareRuns.map((run) => {
                         const s = (run.keyStats || []).find((x) => x.keyType === k);
-                        return (
-                          <FragmentCells key={run.id} s={s} showFees={showFees} />
-                        );
+                        return <FragmentCells key={run.id} s={s} showFees={showFees} />;
                       })}
                     </tr>
                   ))}
@@ -378,19 +386,41 @@ export function StatsPage() {
 function FragmentCols({ showFees }: { showFees: boolean }) {
   return (
     <>
-      <th>Tx</th>
-      <th>Pass</th>
-      <th>Exp</th>
-      <th>Bad</th>
-      <th>Blob</th>
-      <th>Sig</th>
-      <th>Sign</th>
-      <th>p95</th>
-      <th>Ledger</th>
+      <th className="mb-stats-metric mb-stats-run-start" title="Transactions">
+        Tx
+      </th>
+      <th className="mb-stats-metric" title="Passed">
+        Pass
+      </th>
+      <th className="mb-stats-metric" title="Expected fail">
+        Exp
+      </th>
+      <th className="mb-stats-metric" title="Unexpected fail">
+        Bad
+      </th>
+      <th className="mb-stats-metric" title="Blob size p50">
+        Blob
+      </th>
+      <th className="mb-stats-metric" title="Signature size p50">
+        Sig
+      </th>
+      <th className="mb-stats-metric" title="Sign time p50 (local)">
+        Sign
+      </th>
+      <th className="mb-stats-metric" title="Sign time p95 (local)">
+        p95
+      </th>
+      <th className="mb-stats-metric" title="Ledger time p50">
+        Ledger
+      </th>
       {showFees ? (
         <>
-          <th>Fee</th>
-          <th>Fee Σ</th>
+          <th className="mb-stats-metric" title="Fee p50 (drops)">
+            Fee
+          </th>
+          <th className="mb-stats-metric" title="Fee sum (drops)">
+            Fee Σ
+          </th>
         </>
       ) : null}
     </>
@@ -400,19 +430,19 @@ function FragmentCols({ showFees }: { showFees: boolean }) {
 function FragmentCells({ s, showFees }: { s: KeyTypeStats | undefined; showFees: boolean }) {
   return (
     <>
-      <td className="mb-mono">{s?.tx ?? "-"}</td>
-      <td className="mb-mono">{s?.passed ?? "-"}</td>
-      <td className="mb-mono">{s?.expected ?? "-"}</td>
-      <td className="mb-mono">{s?.unexpected ?? "-"}</td>
-      <td className="mb-mono">{fmtB(s?.blobB)}</td>
-      <td className="mb-mono">{fmtB(s?.sigB)}</td>
-      <td className="mb-mono">{fmtMs(s?.signMs)}</td>
-      <td className="mb-mono">{fmtMs(s?.signMsP95)}</td>
-      <td className="mb-mono">{fmtMs(s?.ledgerMs)}</td>
+      <td className="mb-mono mb-stats-metric mb-stats-run-start">{s?.tx ?? "-"}</td>
+      <td className="mb-mono mb-stats-metric">{s?.passed ?? "-"}</td>
+      <td className="mb-mono mb-stats-metric">{s?.expected ?? "-"}</td>
+      <td className="mb-mono mb-stats-metric">{s?.unexpected ?? "-"}</td>
+      <td className="mb-mono mb-stats-metric">{fmtB(s?.blobB)}</td>
+      <td className="mb-mono mb-stats-metric">{fmtB(s?.sigB)}</td>
+      <td className="mb-mono mb-stats-metric">{fmtMs(s?.signMs)}</td>
+      <td className="mb-mono mb-stats-metric">{fmtMs(s?.signMsP95)}</td>
+      <td className="mb-mono mb-stats-metric">{fmtMs(s?.ledgerMs)}</td>
       {showFees ? (
         <>
-          <td className="mb-mono">{fmtFee(s?.feeDropsP50)}</td>
-          <td className="mb-mono">{fmtFee(s?.feeDropsSum)}</td>
+          <td className="mb-mono mb-stats-metric">{fmtFee(s?.feeDropsP50)}</td>
+          <td className="mb-mono mb-stats-metric">{fmtFee(s?.feeDropsSum)}</td>
         </>
       ) : null}
     </>

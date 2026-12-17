@@ -1172,44 +1172,92 @@ body {
   overflow-x: auto;
   margin: 0 -4px;
   padding: 0 4px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .mb365 .mb-stats-table {
   width: max-content;
   min-width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 12px;
 }
 
 .mb365 .mb-stats-table th,
 .mb365 .mb-stats-table td {
-  padding: 0.4rem 0.55rem;
-  border-top: 1px solid var(--mb-border);
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid var(--mb-border);
   text-align: right;
   white-space: nowrap;
   vertical-align: middle;
+  box-sizing: border-box;
 }
 
 .mb365 .mb-stats-table thead th {
   font-weight: 500;
   color: var(--mb-muted-fg);
-  border-top: none;
-  text-align: center;
+  border-bottom: 1px solid var(--mb-border);
+  background: var(--mb-card);
 }
 
-.mb365 .mb-stats-table th:first-child,
-.mb365 .mb-stats-table td:first-child,
+.mb365 .mb-stats-table thead tr:first-child th {
+  text-align: center;
+  padding-top: 0.55rem;
+  padding-bottom: 0.45rem;
+}
+
+.mb365 .mb-stats-table thead tr:nth-child(2) th {
+  text-align: right;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  padding-top: 0.3rem;
+  padding-bottom: 0.4rem;
+}
+
 .mb365 .mb-stats-key {
-  text-align: left;
+  text-align: left !important;
   position: sticky;
   left: 0;
-  z-index: 1;
+  z-index: 2;
   background: var(--mb-card);
-  min-width: 6.5rem;
+  min-width: 7rem;
+  max-width: 9rem;
+  padding-left: 0.75rem !important;
+  padding-right: 0.85rem !important;
+  box-shadow: 1px 0 0 var(--mb-border);
+}
+
+.mb365 .mb-stats-table thead .mb-stats-key {
+  z-index: 3;
+  vertical-align: middle;
+}
+
+.mb365 .mb-stats-metric {
+  min-width: 3.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb365 .mb-stats-metric.mb-stats-run-start {
+  border-left: 1px solid var(--mb-border);
+  padding-left: 0.85rem;
 }
 
 .mb365 .mb-stats-run-head {
   border-left: 1px solid var(--mb-border);
+  font-weight: 600;
+  color: var(--mb-fg);
+}
+
+.mb365 .mb-stats-run-head-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.mb365 .mb-stats-run-title {
   font-weight: 600;
   color: var(--mb-fg);
 }
@@ -1219,8 +1267,7 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  margin-right: 6px;
-  vertical-align: middle;
+  flex-shrink: 0;
 }
 
 .mb365 .mb-stats-charts {
@@ -1319,7 +1366,7 @@ body {
 
 .mb365 .mb-stats-status {
   display: inline-block;
-  margin-left: 6px;
+  margin-left: 0;
   padding: 1px 6px;
   border-radius: 4px;
   font-size: 10px;
