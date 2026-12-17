@@ -28,7 +28,7 @@ jobs:
       - name: Build
         env:
           VITE_BASE: /xrpl365-alphanet-barrage/
-          VITE_SITE_ORIGIN: https://xrpl365.github.io/xrpl365-alphanet-barrage
+          VITE_SITE_ORIGIN: https://handy4ndy.github.io/xrpl365-alphanet-barrage
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
