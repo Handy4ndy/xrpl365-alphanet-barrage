@@ -140,6 +140,21 @@ export function pickFee(
   return String(Math.max(capped, minFeeDrops, f.base));
 }
 
+/** Fee ceiling by key type. Large PQ blobs need headroom under load (telINSUF_FEE_P → cascade skips). */
+export function maxFeeDropsForKey(keyType: string): number {
+  if (keyType === "sphincs") return 100_000;
+  if (keyType === "ml-dsa-65" || keyType === "dilithium") return 50_000;
+  if (keyType === "falcon" || keyType === "uov") return 50_000;
+  return 10_000;
+}
+
+/** LastLedgerSequence pad. Slow browser signers (Sphincs) need more ledgers after LLS is set. */
+export function llsPadForKey(keyType: string): number {
+  if (keyType === "sphincs") return 40;
+  if (keyType === "ml-dsa-65" || keyType === "dilithium" || keyType === "uov") return 30;
+  return 20;
+}
+
 const COUNTERPARTY_PREFIX = "43505400";
 
 export function counterpartyPayload(tx: AnyTx, definitions: XrplDefinitions): string {
@@ -239,6 +254,7 @@ export async function runTxStep(
   const rec = blankRecord(ctx, { ...step, kind: "tx" }, from);
   let raw: AnyTx | null = null;
   let healed = false;
+  let feeFloor = built.minFeeDrops || 0;
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       rec.retries = attempt;
@@ -256,28 +272,44 @@ export async function runTxStep(
         : await sequenceFor(ctx, from, attempt > 0 && RESYNC.has(rec.submitResult));
       if (hasBoundSeq) ctx.seqs.set(from, boundSeq);
       const f = await ctx.net.feeDrops();
-      const led = await ctx.net.validated();
+      const feeCap = ctx.maxFeeDrops ?? maxFeeDropsForKey(ctx.keyType);
+      const llsPad = llsPadForKey(ctx.keyType);
+      // Fresh ledger right before we bind LLS (cache can be stale under parallel lanes).
+      const led = await ctx.net.validated(true);
       const tx: AnyTx = stripEmpty({
         ...built.tx,
         Account: from,
         NetworkID: ctx.networkId,
         // A ticketed tx must carry Sequence 0 so the ticket is consumed.
         Sequence: ticketed ? 0 : seq,
-        Fee: pickFee(f, built.minFeeDrops || 0, ctx.maxFeeDrops ?? 10_000),
-        LastLedgerSequence: led.index + 20,
+        Fee: pickFee(f, feeFloor, feeCap),
+        LastLedgerSequence: led.index + llsPad,
         SigningPubKey: signer.publicKey,
       });
       if (tx.Flags === undefined) tx.Flags = 0;
       rec.sequence = seq;
       rec.feeDrops = String(tx.Fee);
 
+      const signOnce = async () => {
+        const payload = encodeForSigning(tx as never, ctx.definitions);
+        tx.TxnSignature = await ctx.sign(payload, signer);
+        if (built.cosign) {
+          const cp = ctx.wallets[built.cosign];
+          const cpSig = await ctx.sign(counterpartyPayload(tx, ctx.definitions), cp);
+          tx.CounterpartySignature = { SigningPubKey: cp.publicKey, TxnSignature: cpSig };
+        }
+      };
+
       const t0 = Date.now();
-      const payload = encodeForSigning(tx as never, ctx.definitions);
-      tx.TxnSignature = await ctx.sign(payload, signer);
-      if (built.cosign) {
-        const cp = ctx.wallets[built.cosign];
-        const cpSig = await ctx.sign(counterpartyPayload(tx, ctx.definitions), cp);
-        tx.CounterpartySignature = { SigningPubKey: cp.publicKey, TxnSignature: cpSig };
+      await signOnce();
+      // Slow PQ sign can burn several ledgers after LLS was chosen. Refresh and re-sign.
+      if (Date.now() - t0 > 1200) {
+        const led2 = await ctx.net.validated(true);
+        const newLls = led2.index + llsPad;
+        if (newLls > Number(tx.LastLedgerSequence || 0)) {
+          tx.LastLedgerSequence = newLls;
+          await signOnce();
+        }
       }
       const blob = encode(tx as never, ctx.definitions);
       rec.signMs = Date.now() - t0;
@@ -317,7 +349,9 @@ export async function runTxStep(
         continue;
       }
       if (FEE_RETRY.has(rec.submitResult)) {
-        await sleep(3500);
+        // Raise floor so the next attempt clears telINSUF_FEE_P under load.
+        feeFloor = Math.max(feeFloor * 2, Number(tx.Fee || 0) * 2, f.open * 4);
+        await sleep(1500);
         continue;
       }
       if (isFinalReject(rec.submitResult)) {

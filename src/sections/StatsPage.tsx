@@ -213,19 +213,48 @@ export function StatsPage() {
         );
       }
     }
+    // Second sheet-style block: skip / unexpected cells from lean Reel (when present).
+    lines.push("");
+    lines.push("runId,lap,lane,area,tt,title,score,result,note,hash");
+    const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+    for (const run of compareRuns) {
+      for (const c of run.cells || []) {
+        if (c.score !== "skipped" && c.score !== "unexpected") continue;
+        lines.push(
+          [
+            run.id,
+            String(c.lap || 1),
+            c.lane,
+            c.area,
+            c.tt,
+            c.title || "",
+            c.score,
+            c.result || "",
+            c.note || "",
+            c.hash || "",
+          ]
+            .map((x) => esc(String(x)))
+            .join(","),
+        );
+      }
+    }
     downloadText(`barrage-stats-${Date.now()}.csv`, lines.join("\n"), "text/csv");
   };
 
   const exportJson = () => {
     if (!compareRuns.length) return;
-    const payload = compareRuns.map((r) => ({
-      id: r.id,
-      savedAt: r.savedAt,
-      status: r.status,
-      lap: r.lap,
-      lapsCompleted: r.lapsCompleted,
-      keyStats: r.keyStats || [],
-    }));
+    const payload = compareRuns.map((r) => {
+      const skips = (r.cells || []).filter((c) => c.score === "skipped" || c.score === "unexpected");
+      return {
+        id: r.id,
+        savedAt: r.savedAt,
+        status: r.status,
+        lap: r.lap,
+        lapsCompleted: r.lapsCompleted,
+        keyStats: r.keyStats || [],
+        skipUnexpected: skips,
+      };
+    });
     downloadText(`barrage-stats-${Date.now()}.json`, JSON.stringify(payload, null, 2), "application/json");
   };
 

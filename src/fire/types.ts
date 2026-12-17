@@ -20,6 +20,8 @@ export type ReelRow = {
   result?: string;
   hash?: string;
   detail?: string;
+  /** Skip / fail reason (persisted on non-ok lean cells). */
+  note?: string;
 };
 
 export type PlanStatsPreview = {

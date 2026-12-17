@@ -88,6 +88,7 @@ export function recordToReelFields(r: BarrageRecord): {
   result?: string;
   hash?: string;
   detail?: string;
+  note?: string;
 } {
   const alpha = r.tag === "alpha" || r.block === "alpha";
   const title = r.title || r.stepId;
@@ -104,6 +105,7 @@ export function recordToReelFields(r: BarrageRecord): {
   }
   area = sanitizeAreaCopy(area) || area;
   const result = r.skipped ? "skipped" : r.finalResult || r.submitResult || (r.error ? "error" : undefined);
+  const note = r.note || r.error || undefined;
   return {
     area,
     ...(card ? { card } : {}),
@@ -115,6 +117,7 @@ export function recordToReelFields(r: BarrageRecord): {
     result,
     hash: r.hash || undefined,
     detail: r.error || r.note || undefined,
+    ...(note ? { note } : {}),
   };
 }
 

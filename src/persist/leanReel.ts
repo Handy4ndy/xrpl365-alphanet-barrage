@@ -1,7 +1,7 @@
 import type { ReelRow, ReelScore } from "../fire/types";
 import type { BarrageKeyType } from "../wallets/types";
 
-/** Lean cell persisted to IndexedDB (no notes / titles / raw RPC). */
+/** Lean cell persisted to IndexedDB (no raw RPC). Keep title/note on fails for skip diagnosis. */
 export type PersistedReelCell = {
   area: string;
   stepId: string;
@@ -11,9 +11,13 @@ export type PersistedReelCell = {
   result?: string;
   hash?: string;
   lap: number;
+  title?: string;
+  note?: string;
 };
 
 export function toLeanCell(row: ReelRow): PersistedReelCell {
+  const keepDetail = row.score === "skipped" || row.score === "unexpected" || row.score === "expected";
+  const note = row.note || row.detail;
   return {
     area: row.area,
     stepId: row.stepId || row.id,
@@ -23,6 +27,8 @@ export function toLeanCell(row: ReelRow): PersistedReelCell {
     ...(row.result ? { result: row.result } : {}),
     ...(row.hash ? { hash: row.hash } : {}),
     lap: row.lap || 1,
+    ...(keepDetail && row.title ? { title: row.title.slice(0, 120) } : {}),
+    ...(keepDetail && note ? { note: note.slice(0, 200) } : {}),
   };
 }
 
@@ -39,12 +45,13 @@ export function fromLeanCells(cells: PersistedReelCell[]): ReelRow[] {
     lap: c.lap,
     area: c.area,
     tt: c.tt,
-    title: c.tt,
+    title: c.title || c.tt,
     stepId: c.stepId,
     lane: c.lane,
     score: c.score,
     result: c.result,
     hash: c.hash,
+    ...(c.note ? { note: c.note } : {}),
   }));
 }
 

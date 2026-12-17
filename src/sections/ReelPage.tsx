@@ -302,6 +302,41 @@ export function ReelPage() {
     void clearSavedRuns();
   };
 
+  const exportCsv = () => {
+    if (!reelRows.length) return;
+    const cols = ["lap", "lane", "area", "tt", "title", "stepId", "score", "result", "hash", "note"];
+    const lines = [cols.join(",")];
+    const esc = (v: string) => {
+      if (/[",\n]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
+      return v;
+    };
+    for (const r of reelRows) {
+      lines.push(
+        [
+          String(r.lap || 1),
+          r.lane,
+          r.area,
+          r.tt,
+          r.title || "",
+          r.stepId || "",
+          r.score,
+          r.result || "",
+          r.hash || "",
+          r.note || r.detail || "",
+        ]
+          .map((x) => esc(String(x)))
+          .join(","),
+      );
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `barrage-reel-${Date.now()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div style={{ display: "grid", gap: 14, minWidth: 0 }}>
       <PageHeader
@@ -315,6 +350,9 @@ export function ReelPage() {
       <div className="mb-card" style={{ padding: 20, display: "grid", gap: 12 }} data-testid="xb-reel">
         {reelRows.length ? (
           <div className="mb-reel-toolbar">
+            <button type="button" className="mb-btn" onClick={exportCsv} data-testid="xb-reel-export">
+              Export CSV
+            </button>
             <button type="button" className="mb-btn" onClick={onClearHistory} data-testid="xb-clear-runs">
               Clear saved runs
             </button>
