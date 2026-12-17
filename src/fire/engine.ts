@@ -38,7 +38,10 @@ export type BarrageRecord = {
   signMs: number;
   /** Round trip of the submit (or RPC) call. */
   submitMs: number | null;
-  /** Submit to validated. */
+  /**
+   * Wall time from submit return until the first validated `tx` sighting.
+   * Network close time (similar across key types). Not signing time.
+   */
   validateMs: number | null;
   /** Wall clock when the submit (or RPC) went out. */
   at: number;
@@ -284,7 +287,8 @@ export async function runTxStep(
 
       rec.at = Date.now();
       const sub = await ctx.rpc({ command: "submit", tx_blob: blob });
-      rec.submitMs = Date.now() - rec.at;
+      const submittedAt = Date.now();
+      rec.submitMs = submittedAt - rec.at;
       rec.submitResult = String(sub?.engine_result || "");
       rec.submitMessage = String(sub?.engine_result_message || "");
       const serverHash = String(sub?.tx_json?.hash || "");
@@ -328,8 +332,11 @@ export async function runTxStep(
 
       const lls = Number(tx.LastLedgerSequence);
       const deadline = Date.now() + (ctx.validateTimeoutMs ?? 90_000);
+      // Poll immediately first. A leading sleep padded every validateMs by ~pollMs.
+      let firstPoll = true;
       while (Date.now() < deadline) {
-        await sleep(ctx.pollMs ?? 1000);
+        if (!firstPoll) await sleep(ctx.pollMs ?? 750);
+        firstPoll = false;
         let got: AnyTx | null = null;
         try {
           got = await ctx.rpc({ command: "tx", transaction: rec.hash });
@@ -339,7 +346,7 @@ export async function runTxStep(
         if (got?.validated) {
           raw = got;
           rec.validated = true;
-          rec.validateMs = Date.now() - rec.at;
+          rec.validateMs = Date.now() - submittedAt;
           rec.ledgerIndex = Number(got.ledger_index) || null;
           const meta = got.meta || got.metaData;
           rec.finalResult = String(meta?.TransactionResult || "");

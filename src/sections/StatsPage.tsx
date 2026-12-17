@@ -233,7 +233,7 @@ export function StatsPage() {
     <div style={{ display: "grid", gap: 14, minWidth: 0 }}>
       <PageHeader
         title="Stats"
-        blurb="Per-keytype report across saved runs. Sign is local crypto time. Ledger is submit-to-validated wall time."
+        blurb="Per-keytype report across saved runs. Sign is local crypto time (differs by key). Ledger is submit-return to validated sighting on AlphaNet, so similar times across keys are normal."
         meta={compareRuns.length ? `${compareRuns.length} run(s) · ${keys.length} keys` : "No runs yet"}
       />
 
@@ -355,7 +355,7 @@ export function StatsPage() {
                 format={(n) => fmtMs(n)}
               />
               <GroupedBarChart
-                title="Ledger p50 (submit to validated)"
+                title="Ledger p50 (submit → validated)"
                 keys={keys}
                 runs={compareRuns}
                 valueOf={(s) => s?.ledgerMs ?? null}
@@ -410,7 +410,7 @@ function FragmentCols({ showFees }: { showFees: boolean }) {
       <th className="mb-stats-metric" title="Sign time p95 (local)">
         p95
       </th>
-      <th className="mb-stats-metric" title="Ledger time p50">
+      <th className="mb-stats-metric" title="Ledger time p50 (submit return → validated). Similar across keys.">
         Ledger
       </th>
       {showFees ? (

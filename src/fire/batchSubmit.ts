@@ -173,7 +173,8 @@ export async function runBatchOrFallback(
 
     const at = Date.now();
     const sub = await ctx.rpc({ command: "submit", tx_blob: blob });
-    const submitMs = Date.now() - at;
+    const submittedAt = Date.now();
+    const submitMs = submittedAt - at;
     const submitResult = String(sub?.engine_result || "");
     const submitMessage = String(sub?.engine_result_message || "");
     const serverHash = String(sub?.tx_json?.hash || "");
@@ -207,8 +208,10 @@ export async function runBatchOrFallback(
     const deadline = Date.now() + (ctx.validateTimeoutMs ?? 90_000);
     let validated = false;
     let outerMetaResult = "";
+    let firstPoll = true;
     while (Date.now() < deadline) {
-      await sleep(ctx.pollMs ?? 1000);
+      if (!firstPoll) await sleep(ctx.pollMs ?? 750);
+      firstPoll = false;
       try {
         const got = await ctx.rpc({ command: "tx", transaction: hash });
         if (got?.validated) {
@@ -261,7 +264,7 @@ export async function runBatchOrFallback(
 
     // account_tx is newest-first — reverse to creation order (matches inner Sequences).
     const ordered = [...inners].reverse();
-    const validateMs = Date.now() - at;
+    const validateMs = Date.now() - submittedAt;
     const out: Array<{ record: BarrageRecord; raw: AnyTx | null; batched: boolean }> = [];
     for (let i = 0; i < items.length; i++) {
       const rec = records[i]!;

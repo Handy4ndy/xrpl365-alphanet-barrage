@@ -13,7 +13,7 @@ export type KeyTypeStats = {
   sigB: number | null;
   signMs: number | null;
   signMsP95: number | null;
-  /** Submit → validated ledger wall time (Lab "Validate"). */
+  /** Submit return → first validated sighting (network close; similar across keys). */
   ledgerMs: number | null;
   ledgerMsP95: number | null;
   feeDropsP50: number | null;
