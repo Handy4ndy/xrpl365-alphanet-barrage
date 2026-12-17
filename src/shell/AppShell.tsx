@@ -132,38 +132,39 @@ export function AppShell({ section, onSection, status, runPhase = "idle", childr
         {children}
       </main>
 
-      <footer style={{ borderTop: "1px solid var(--mb-border)", padding: "14px 0" }}>
-        <div
-          className="mb-wrap"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: "8px 24px",
-          }}
-        >
-          <p className="mb-mono" style={{ margin: 0, fontSize: 11, lineHeight: 1.45, color: "var(--mb-muted-fg)" }}>
-            <span style={{ color: "var(--mb-primary)" }}>{NETWORK_LABEL}</span>
-            {" · "}Net {NETWORK_ID}
-            {" · "}
-            <span title={WS_URL}>{WS_URL.replace(/^wss:\/\//, "")}</span>
-            {" · "}
+      <footer className="mb-footer">
+        <div className="mb-wrap mb-footer-inner">
+          <p className="mb-footer-line mb-mono">
+            <span className="mb-footer-net">{NETWORK_LABEL}</span>
+            <span className="mb-footer-sep" aria-hidden>
+              ·
+            </span>
+            Net {NETWORK_ID}
+            <span className="mb-footer-sep mb-footer-ws" aria-hidden>
+              ·
+            </span>
+            <span className="mb-footer-ws" title={WS_URL}>
+              {WS_URL.replace(/^wss:\/\//, "")}
+            </span>
+            <span className="mb-footer-sep" aria-hidden>
+              ·
+            </span>
             <a href="https://pages.xrpl.foundation/alphanet-status/" target="_blank" rel="noreferrer">
               Status
             </a>
           </p>
-          <p
-            className="mb-mono"
-            style={{ margin: 0, fontSize: 11, lineHeight: 1.45, color: "var(--mb-muted-fg)", textAlign: "right", maxWidth: 420 }}
-          >
+          <p className="mb-footer-line mb-mono">
             © XRPL 365
-            {" · "}browser only
-            {" · "}
+            <span className="mb-footer-sep" aria-hidden>
+              ·
+            </span>
+            browser only
+            <span className="mb-footer-sep" aria-hidden>
+              ·
+            </span>
             <a href="https://xrpl365.com/" target="_blank" rel="noreferrer">
               xrpl365.com
             </a>
-            {" · "}not affiliated with the XRPL Foundation
           </p>
         </div>
       </footer>

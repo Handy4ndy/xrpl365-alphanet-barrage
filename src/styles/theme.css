@@ -214,6 +214,69 @@ body {
   box-sizing: border-box;
 }
 
+.mb365 .mb-footer {
+  border-top: 1px solid var(--mb-border);
+  padding: 12px 0 16px;
+}
+
+.mb365 .mb-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 24px;
+}
+
+.mb365 .mb-footer-line {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--mb-muted-fg);
+  min-width: 0;
+}
+
+.mb365 .mb-footer-net {
+  color: var(--mb-primary);
+}
+
+.mb365 .mb-footer-sep {
+  margin: 0 0.35em;
+  color: var(--mb-muted-fg);
+  opacity: 0.7;
+}
+
+.mb365 .mb-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mb365 .mb-footer a:hover {
+  color: var(--mb-primary-em);
+}
+
+@media (max-width: 640px) {
+  .mb365 .mb-footer {
+    padding: 10px 0 14px;
+  }
+
+  .mb365 .mb-footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .mb365 .mb-footer-line {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  /* Long WS host crowds small screens. Status + Net ID stay. */
+  .mb365 .mb-footer-ws {
+    display: none;
+  }
+}
+
 .mb365 .mb-nav-link {
   border-radius: 0.375rem;
   padding: 0.375rem 0.625rem;
