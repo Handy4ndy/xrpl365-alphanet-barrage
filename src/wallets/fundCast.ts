@@ -107,7 +107,7 @@ async function ensureBank(
 type PayNeed = { dest: CastWallet; drops: string; floor: number; priorSpend: number | null };
 
 async function needsForWallet(client: Client, w: CastWallet): Promise<PayNeed | null> {
-  const floor = readyFloorDrops(w.name);
+  const floor = readyFloorDrops(w.name, w.keyType);
   const s = await spendable(client, w.address);
   if (s != null && s >= floor) return null;
   const need = Math.max(floor - (s ?? 0), RESERVE_BASE) + SLACK;

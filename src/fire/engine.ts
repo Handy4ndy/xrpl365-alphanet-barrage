@@ -255,8 +255,11 @@ export async function runTxStep(
   let raw: AnyTx | null = null;
   let healed = false;
   let feeFloor = built.minFeeDrops || 0;
+  // Clawback bursts and parallel-lane load can leave a stale Sequence; force a ledger refresh.
+  const forceSeqAlways =
+    String(built.tx.TransactionType || step.txType) === "PaymentChannelClawback";
   try {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 5; attempt++) {
       rec.retries = attempt;
       // Confidential proofs bind Sequence at build time. Prefer that Sequence on the
       // first attempt so we do not resign a mismatched proof (tecBAD_PROOF).
@@ -269,7 +272,11 @@ export async function runTxStep(
         Boolean(built.tx.ZKProof || built.tx.EncryptedVotes);
       const seq = hasBoundSeq
         ? boundSeq
-        : await sequenceFor(ctx, from, attempt > 0 && RESYNC.has(rec.submitResult));
+        : await sequenceFor(
+            ctx,
+            from,
+            forceSeqAlways || (attempt > 0 && RESYNC.has(rec.submitResult)),
+          );
       if (hasBoundSeq) ctx.seqs.set(from, boundSeq);
       const f = await ctx.net.feeDrops();
       const feeCap = ctx.maxFeeDrops ?? maxFeeDropsForKey(ctx.keyType);
@@ -346,6 +353,8 @@ export async function runTxStep(
       }
       if (RESYNC.has(rec.submitResult)) {
         ctx.seqs.delete(from);
+        // Brief pause so account_info catches up after a racing apply.
+        await sleep(400 + attempt * 200);
         continue;
       }
       if (FEE_RETRY.has(rec.submitResult)) {

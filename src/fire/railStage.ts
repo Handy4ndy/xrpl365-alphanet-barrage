@@ -38,6 +38,26 @@ import { fetchTxRaw, txEngineResult, type ResumeDoneMap } from "./resume";
 const LABELS = ["A", "B", "C", "D"] as const;
 const XRP = 1_000_000;
 const NEEDS_EARLIER = /did not create|has not run|No (ballot|NFT|ticket|MPT|earlier)|is not ready|not on ledger any more|did not report|Unknown token/i;
+/** Mid-rail Bank refill when a deposit/margin step finds the signer dry. */
+const FUND_HEAL = new Set([
+  "tecINSUFFICIENT_FUNDS",
+  "tecINSUFFICIENT_RESERVE",
+  "tecUNFUNDED",
+  "tecUNFUNDED_PAYMENT",
+  "tecNO_DST_INSUF_XRP",
+  "terINSUF_FEE_B",
+]);
+
+/** XRP drops to send from Bank so the failed Amount (plus fee slack) can land. */
+function healDropsForTx(tx: Record<string, unknown>): number {
+  const a = tx.Amount;
+  let need = 150 * XRP;
+  if (typeof a === "string" || typeof a === "number") {
+    const n = Number(a);
+    if (Number.isFinite(n) && n > 0) need = Math.max(need, Math.ceil(n * 1.15) + 20 * XRP);
+  }
+  return Math.min(need, 800 * XRP);
+}
 
 export function isEmptyUnwindAmount(tx: Record<string, unknown>): boolean {
   const tt = String(tx.TransactionType || "");
@@ -828,6 +848,65 @@ export async function runRailStage(opts: RailStageOpts): Promise<{ steps: number
         seqs.clear();
         ({ record, raw } = await runTxStep(step, built, ctx));
       }
+
+      // PQ fee burn + large VaultDeposit/MarginDeposit can dry Alice mid-rail. Refill from Bank once.
+      const fundCode = record.finalResult || record.submitResult || "";
+      if (
+        s.expected === "tesSUCCESS" &&
+        FUND_HEAL.has(fundCode) &&
+        !record.skipped
+      ) {
+        const bankCast = find("Bank");
+        const payFrom = built.fromAccount;
+        const payee = payFrom
+          ? Object.values(eng).find((w) => w.address === payFrom) || signerW
+          : signerW;
+        if (bankCast && payee) {
+          const bankFw = toFire(bankCast, "Bank");
+          const drops = healDropsForTx(built.tx as Record<string, unknown>);
+          ev("running", s.id, `Bank refill ${Math.round(drops / XRP)} XRP`);
+          const healCtx = ctxFor({ Bank: bankFw, A: payee });
+          const healStep = {
+            id: `${s.id}-bank-refill`,
+            source: "alpha",
+            block: "alpha" as const,
+            kind: "tx" as const,
+            txType: "Payment",
+            title: `Bank refill → ${payee.name || payee.role}`,
+            role: "Bank",
+          };
+          const heal = await runTxStep(
+            healStep,
+            {
+              tx: {
+                TransactionType: "Payment",
+                Destination: payee.address,
+                Amount: String(drops),
+              },
+            },
+            healCtx,
+          );
+          heal.record.tag = "alpha";
+          heal.record.area = "Readiness";
+          heal.record.rail = "bank-refill";
+          heal.record.title = healStep.title;
+          heal.record.expected = "tesSUCCESS";
+          heal.record.note = `Auto Bank refill ${drops / XRP} XRP after ${fundCode} on ${s.tt}`;
+          heal.record.outcome = classifyAlpha({
+            expected: "tesSUCCESS",
+            result: heal.record.finalResult || heal.record.submitResult,
+          });
+          push(heal.record);
+          seqs.clear();
+          if (heal.record.finalResult === "tesSUCCESS") {
+            await sleepAbortable(800);
+            ({ record, raw } = await runTxStep(step, built, ctx));
+            if (record.note) record.note = `${record.note}; retried after Bank refill`;
+            else record.note = "Retried after Bank refill";
+          }
+        }
+      }
+
       finishAlphaRecord(s, record, raw, step.title);
       seqs.clear();
       lastEnd = Date.now();

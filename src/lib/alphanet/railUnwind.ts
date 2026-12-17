@@ -266,8 +266,17 @@ export function railRecipe(card: AmendmentCard, recipe: Recipe): Recipe {
   let lastUse = base.length - 1;
   while (lastUse > firstUse && TEARDOWN.test(String(base[lastUse].tx.TransactionType)) && !(base[lastUse].expect && base[lastUse].expect !== "tesSUCCESS")) lastUse--;
   // Singletons that no transaction removes (or that an earlier, reset run already made): a repeat run reads tecDUPLICATE as "already there".
-  const DUP = new Set(["AMMCreate", "AMMBinCreate", "OptionPairCreate"]);
-  for (const b of base) if (DUP.has(String(b.tx.TransactionType)) && !b.okResults) b.okResults = b.tx.TransactionType === "AMMBinCreate" ? ["tecDUPLICATE", "tecAMM_FAILED"] : ["tecDUPLICATE"];
+  // CredentialCreate/Accept share a type hex across a Continuations leftover or an incomplete Credentials delete; treat DUP as leftover so Lending/DEX do not cascade-skip.
+  const DUP = new Set(["AMMCreate", "AMMBinCreate", "OptionPairCreate", "CredentialCreate", "CredentialAccept"]);
+  for (const b of base) {
+    if (!DUP.has(String(b.tx.TransactionType)) || b.okResults) continue;
+    b.okResults =
+      b.tx.TransactionType === "AMMBinCreate"
+        ? ["tecDUPLICATE", "tecAMM_FAILED"]
+        : b.tx.TransactionType === "CredentialAccept"
+          ? ["tecDUPLICATE", "tecNO_ENTRY", "tecNO_PERMISSION"]
+          : ["tecDUPLICATE"];
+  }
   // asfAllowTrustLineClawback (16) can only be set on an empty owner dir and never cleared; the shared Clawback Issuer
   // keeps it from its first run, so a repeat run (with a line of an earlier set still on it) reads tecOWNERS as "already on".
   for (const b of base) if (b.tx.TransactionType === "AccountSet" && Number(b.tx.SetFlag) === 16 && !b.okResults) b.okResults = ["tecOWNERS"];

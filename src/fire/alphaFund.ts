@@ -19,7 +19,7 @@ export const FUND_SLACK_DROPS = 5 * XRP;
 export type AlphaName = CastName | "Dilithium" | "UOV" | "Falcon" | "ML-DSA-65" | "Sphincs";
 
 /** Spendable XRP floor before Fire / lazy use. */
-export function readyFloorDrops(name: AlphaName): number {
+export function readyFloorDrops(name: AlphaName, keyType?: import("../wallets/types").BarrageKeyType): number {
   if (
     name === "Alice" ||
     name === "Bob" ||
@@ -28,7 +28,7 @@ export function readyFloorDrops(name: AlphaName): number {
     name === "Clawback Issuer" ||
     name === "Bank"
   ) {
-    return castReadyFloor(name);
+    return castReadyFloor(name, keyType);
   }
   return 20 * XRP;
 }

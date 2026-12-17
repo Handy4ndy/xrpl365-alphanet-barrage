@@ -54,18 +54,34 @@ export type CastWallet = {
 
 export const XRP = 1_000_000;
 
-/** Spendable floors before Fire (same as Barrage Lab). */
-export function readyFloorDrops(name: CastName): number {
+/**
+ * Spendable floors before Fire.
+ * PQ lanes (especially Sphincs) burn more fee + still need VaultDeposit 50 / MarginDeposit 100 mid-rail.
+ */
+export function readyFloorDrops(name: CastName, keyType?: BarrageKeyType): number {
+  const pq =
+    keyType === "sphincs" ||
+    keyType === "dilithium" ||
+    keyType === "uov" ||
+    keyType === "falcon" ||
+    keyType === "ml-dsa-65";
+  const sphincs = keyType === "sphincs";
   switch (name) {
     case "Alice":
-      return 250 * XRP;
+      if (sphincs) return 700 * XRP;
+      if (pq) return 500 * XRP;
+      return 400 * XRP;
     case "Bob":
-      return 100 * XRP;
+      if (sphincs) return 200 * XRP;
+      if (pq) return 150 * XRP;
+      return 120 * XRP;
     case "Carol":
-      return 80 * XRP;
+      if (sphincs) return 160 * XRP;
+      if (pq) return 120 * XRP;
+      return 100 * XRP;
     case "Issuer":
     case "Clawback Issuer":
-      return 50 * XRP;
+      return (pq ? 80 : 50) * XRP;
     case "Bank":
       return 10_000 * XRP;
     default:

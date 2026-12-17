@@ -16,7 +16,16 @@ export const OUTCOME_LABEL: Record<AlphaOutcome, string> = {
 };
 
 /** Reserve or funds failures that mean the wallet ran dry, not that the amendment misbehaved. */
-const STARVE = new Set(["tecINSUFFICIENT_RESERVE", "tecUNFUNDED", "tecUNFUNDED_PAYMENT", "tecNO_DST_INSUF_XRP", "tecINSUF_RESERVE_LINE", "tecINSUF_RESERVE_OFFER", "terINSUF_FEE_B"]);
+const STARVE = new Set([
+  "tecINSUFFICIENT_RESERVE",
+  "tecINSUFFICIENT_FUNDS",
+  "tecUNFUNDED",
+  "tecUNFUNDED_PAYMENT",
+  "tecNO_DST_INSUF_XRP",
+  "tecINSUF_RESERVE_LINE",
+  "tecINSUF_RESERVE_OFFER",
+  "terINSUF_FEE_B",
+]);
 
 export function classifyAlpha(input: { expected: string; okResults?: string[]; result: string; skipped?: boolean }): AlphaOutcome {
   const { expected, okResults, result } = input;
