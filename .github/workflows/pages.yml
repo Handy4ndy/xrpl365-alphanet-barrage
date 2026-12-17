@@ -25,15 +25,7 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
-      # Both mirrors stay live: org home + Handy4ndy test Pages.
-      - name: Build (xrpl365)
-        if: github.repository == 'xrpl365/alphanet-barrage'
-        env:
-          VITE_BASE: /alphanet-barrage/
-          VITE_SITE_ORIGIN: https://xrpl365.github.io/alphanet-barrage
-        run: npm run build
-      - name: Build (Handy4ndy)
-        if: github.repository == 'Handy4ndy/xrpl365-alphanet-barrage'
+      - name: Build
         env:
           VITE_BASE: /xrpl365-alphanet-barrage/
           VITE_SITE_ORIGIN: https://handy4ndy.github.io/xrpl365-alphanet-barrage

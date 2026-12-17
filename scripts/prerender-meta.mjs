@@ -17,7 +17,7 @@ if (!fs.existsSync(indexPath)) {
 
 const SITE = (process.env.VITE_SITE_ORIGIN || "").replace(/\/$/, "");
 /** Keep in sync with OG_CARD_VERSION in src/seo/pages.ts */
-const OG_V = 3;
+const OG_V = 4;
 
 const PAGES = [
   {

@@ -12,7 +12,7 @@ const outDir = path.join(__dirname, "../public/og");
 fs.mkdirSync(outDir, { recursive: true });
 
 /** Shown on every card footer so shares point at the live Pages host. */
-const LIVE_HOST = "xrpl365.github.io/alphanet-barrage";
+const LIVE_HOST = "handy4ndy.github.io/xrpl365-alphanet-barrage";
 
 const PAGES = [
   {
