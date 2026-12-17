@@ -25,10 +25,30 @@ export type FaucetResult =
 let client: Client | null = null;
 let connecting: Promise<Client> | null = null;
 
+/**
+ * Shared AlphaNet WS client. Reuse the same Client across drops so xrpl.js can
+ * auto-reconnect and so ledger stream handlers stay attached. Creating a fresh
+ * Client on every drop orphaned the subscription and froze Live on AlphaNet.
+ */
 async function getClient(): Promise<Client> {
   if (client?.isConnected()) return client;
   if (connecting) return connecting;
   connecting = (async () => {
+    if (client) {
+      // Same instance: wait out xrpl auto-reconnect, or force connect.
+      try {
+        if (!client.isConnected()) await client.connect();
+        return client;
+      } catch {
+        try {
+          client.removeAllListeners();
+          await client.disconnect();
+        } catch {
+          /* dispose */
+        }
+        client = null;
+      }
+    }
     const c = new Client(WS_URL, { connectionTimeout: 15_000 });
     await c.connect();
     client = c;
@@ -92,15 +112,149 @@ export async function fetchNodeStatus(): Promise<NodeStatus> {
 
 export type LedgerTick = { index: number; txnCount: number; atMs: number };
 
-export async function subscribeLedgers(onTick: (t: LedgerTick) => void): Promise<() => void> {
-  const c = await getClient();
-  const handler = (l: { ledger_index: number; txn_count?: number }) =>
-    onTick({ index: Number(l.ledger_index), txnCount: Number(l.txn_count || 0), atMs: Date.now() });
-  c.on("ledgerClosed", handler as never);
-  await rpc({ command: "subscribe", streams: ["ledger"] }).catch(() => undefined);
-  return () => {
+export type LedgerStreamStatus = {
+  connected: boolean;
+  /** Short UI line while down or reconnecting. */
+  error?: string;
+};
+
+/** No ledgerClosed for this long → treat the stream as stale and force a resubscribe. */
+const LEDGER_STALE_MS = 45_000;
+const RESUBSCRIBE_MIN_GAP_MS = 2_000;
+
+/**
+ * Subscribe to validated ledger closes with reconnect + resubscribe.
+ * xrpl.js may restore the socket, but server-side stream subscriptions do not
+ * survive a drop, so we re-issue `subscribe` on every `connected` and when the
+ * tick watchdog goes stale.
+ */
+export async function subscribeLedgers(
+  onTick: (t: LedgerTick) => void,
+  onStatus?: (s: LedgerStreamStatus) => void,
+): Promise<() => void> {
+  let stopped = false;
+  let lastTickAt = 0;
+  let lastSubscribeAt = 0;
+  let watchdog: number | null = null;
+  let attached: Client | null = null;
+
+  const handler = (l: { ledger_index: number; txn_count?: number }) => {
+    lastTickAt = Date.now();
+    onStatus?.({ connected: true });
+    onTick({ index: Number(l.ledger_index), txnCount: Number(l.txn_count || 0), atMs: lastTickAt });
+  };
+
+  const onDisconnected = () => {
+    if (stopped) return;
+    onStatus?.({ connected: false, error: "Ledger stream disconnected. Reconnecting…" });
+  };
+
+  const onConnected = () => {
+    if (stopped) return;
+    // Bypass the min-gap so a reconnect always re-issues subscribe.
+    lastSubscribeAt = 0;
+    void ensureSubscribed("reconnect");
+  };
+
+  const onReconnecting = () => {
+    if (stopped) return;
+    onStatus?.({ connected: false, error: "Reconnecting to ledger stream…" });
+  };
+
+  const onConnError = () => {
+    if (stopped) return;
+    onStatus?.({ connected: false, error: "Ledger stream error. Reconnecting…" });
+  };
+
+  const unbind = (c: Client) => {
     c.off("ledgerClosed", handler as never);
-    void rpc({ command: "unsubscribe", streams: ["ledger"] }).catch(() => undefined);
+    c.off("disconnected", onDisconnected as never);
+    c.off("connected", onConnected as never);
+    c.off("error", onConnError as never);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (c as any).connection?.off?.("reconnecting", onReconnecting);
+    } catch {
+      /* optional */
+    }
+  };
+
+  const bind = (c: Client) => {
+    if (attached === c) return;
+    if (attached) unbind(attached);
+    c.on("ledgerClosed", handler as never);
+    c.on("disconnected", onDisconnected as never);
+    c.on("connected", onConnected as never);
+    c.on("error", onConnError as never);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (c as any).connection?.on?.("reconnecting", onReconnecting);
+    } catch {
+      /* optional */
+    }
+    attached = c;
+  };
+
+  async function ensureSubscribed(why: string) {
+    if (stopped) return;
+    const now = Date.now();
+    if (now - lastSubscribeAt < RESUBSCRIBE_MIN_GAP_MS) return;
+    lastSubscribeAt = now;
+    try {
+      const c = await getClient();
+      if (stopped) return;
+      bind(c);
+      await c.request({ command: "subscribe", streams: ["ledger"] });
+      onStatus?.({ connected: true });
+    } catch (e) {
+      onStatus?.({
+        connected: false,
+        error: (e as Error)?.message || `Ledger stream ${why} failed. Reconnecting…`,
+      });
+    }
+  }
+
+  await ensureSubscribed("start");
+  lastTickAt = Date.now();
+
+  watchdog = globalThis.setInterval(() => {
+    if (stopped) return;
+    if (!lastTickAt) return;
+    if (Date.now() - lastTickAt < LEDGER_STALE_MS) return;
+    onStatus?.({ connected: false, error: "Ledger stream stalled. Reconnecting…" });
+    void (async () => {
+      try {
+        const c = await getClient();
+        if (stopped) return;
+        bind(c);
+        // Prefer xrpl reconnect so the same Client (and our handlers) stay put.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const conn = (c as any).connection;
+        if (conn && typeof conn.reconnect === "function") {
+          await conn.reconnect();
+        } else if (!c.isConnected()) {
+          await c.connect();
+        }
+        lastSubscribeAt = 0;
+        await ensureSubscribed("stale");
+      } catch {
+        lastSubscribeAt = 0;
+        await ensureSubscribed("stale-retry");
+      }
+    })();
+  }, 10_000) as unknown as number;
+
+  return () => {
+    stopped = true;
+    if (watchdog != null) {
+      globalThis.clearInterval(watchdog);
+      watchdog = null;
+    }
+    if (attached) {
+      void attached.request({ command: "unsubscribe", streams: ["ledger"] }).catch(() => undefined);
+      unbind(attached);
+      attached = null;
+    }
   };
 }
 

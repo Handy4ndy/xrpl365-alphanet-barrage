@@ -252,14 +252,21 @@ export function BarrageSessionProvider({ children }: { children: ReactNode }) {
     void (async () => {
       await refreshNode();
       try {
-        unsub = await subscribeLedgers((t) => {
-          if (!alive) return;
-          setStreamErr("");
-          setSamples((prev) => pushSample(prev, { index: t.index, txnCount: t.txnCount, closeMs: t.atMs }));
-          void refreshNode();
-        });
+        unsub = await subscribeLedgers(
+          (t) => {
+            if (!alive) return;
+            setStreamErr("");
+            setSamples((prev) => pushSample(prev, { index: t.index, txnCount: t.txnCount, closeMs: t.atMs }));
+            void refreshNode();
+          },
+          (s) => {
+            if (!alive) return;
+            if (s.connected) setStreamErr("");
+            else if (s.error) setStreamErr(s.error);
+          },
+        );
       } catch (e) {
-        if (alive) setStreamErr((e as Error).message || "ledger stream failed");
+        if (alive) setStreamErr((e as Error).message || "Ledger stream failed. Reconnecting…");
       }
     })();
     const fallback = window.setInterval(() => void refreshNode(), 15_000);
