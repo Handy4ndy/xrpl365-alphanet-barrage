@@ -32,7 +32,8 @@ export const BARRAGE_OMIT_RECIPE_IDS = new Set([
 
 /**
  * Shorten Lending waits for Barrage Fire (Launchpad teaching waits stay long).
- * - lifecycle: PaymentInterval 60, loan wait ~35, impair ~75 (was 120 / 50 / 150)
+ * - lifecycle: PaymentInterval 60, GracePeriod 60 (protocol floor: GracePeriod ≥ 60
+ *   and ≤ PaymentInterval; GracePeriod 30 → temINVALID), loan wait ~35, impair ~75
  * - vault redeem unwinds from railUnwind often waitSec 165–180 → cap at 90
  * - other loan LoanSet waits: 50 → 35 when present
  */
@@ -52,7 +53,7 @@ export function barrageTuneRecipe(recipe: Recipe): Recipe {
         next = {
           ...s,
           waitSec: 35,
-          tx: { ...s.tx, PaymentInterval: 60, GracePeriod: 30 },
+          tx: { ...s.tx, PaymentInterval: 60, GracePeriod: 60 },
         };
       } else if (s.id === "impair") {
         next = { ...s, waitSec: 75 };

@@ -23,8 +23,16 @@ const loanSet = (extra: Record<string, unknown> = {}, expect?: string): StepTemp
   cosignBy: "A",
   waitSec: expect ? undefined : 50,
   ...(expect ? { expect } : {}),
-  tx: { TransactionType: "LoanSet", LoanBrokerID: "{{obj:LoanBroker}}", PrincipalRequested: "10000000", PaymentInterval: 120, GracePeriod: 60, Fee: "200", ...extra },
-  note: "The borrower submits. the broker owner signs as counterparty with the CPT prefix. The principal moves from the vault to B.",
+  tx: {
+    TransactionType: "LoanSet",
+    LoanBrokerID: "{{obj:LoanBroker}}",
+    PrincipalRequested: "10000000",
+    PaymentTotal: 1,
+    PaymentInterval: 120,
+    GracePeriod: 60,
+    ...extra,
+  },
+  note: "The borrower submits. the broker owner signs as counterparty with the CPT prefix. The principal moves from the vault to B. GracePeriod must be at least 60 seconds and at most PaymentInterval.",
 });
 const teardown = (cover = "10000000"): StepTemplate[] => [
   { id: "cover-out", label: "LoanBrokerCoverWithdraw", as: "A", tx: { TransactionType: "LoanBrokerCoverWithdraw", LoanBrokerID: "{{obj:LoanBroker}}", Amount: cover } },
