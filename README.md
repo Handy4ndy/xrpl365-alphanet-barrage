@@ -5,7 +5,8 @@ Standalone, **browser-only** AlphaNet Barrage. Vite + React + TypeScript → sta
 - **Network:** AlphaNet only (Network ID `24100`, `wss://alphanet.ws.xrplf.org`)
 - **Visuals:** XRPL 365 chrome (same tokens as MaxBalance `/prototype/amendments/365`)
 - **No backend.** No xrpdev API. Keys stay in the browser.
-- **Live:** [https://xrpl365.github.io/alphanet-barrage/](https://xrpl365.github.io/alphanet-barrage/) (GitHub Pages)
+- **Live (org):** [https://xrpl365.github.io/alphanet-barrage/](https://xrpl365.github.io/alphanet-barrage/)
+- **Live (test mirror):** [https://handy4ndy.github.io/xrpl365-alphanet-barrage/](https://handy4ndy.github.io/xrpl365-alphanet-barrage/)
 - **Repo:** [xrpl365/alphanet-barrage](https://github.com/xrpl365/alphanet-barrage)
 
 ## What it does
