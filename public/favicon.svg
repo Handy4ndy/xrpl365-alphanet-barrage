@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="XRPL 365 favicon">
+  <title>XRPL 365</title>
+  <rect width="512" height="512" fill="#07111F"/>
+  <g transform="translate(138 138)">
+    <g fill="#DCEEFF">
+      <path d="M0 0h112v22H22v90H0V0z"/>
+      <path d="M236 236H124v-22h90V124h22v112z"/>
+    </g>
+    <g fill="#3EA6FF">
+      <rect x="66" y="67" width="104" height="18"/>
+      <rect x="66" y="109" width="104" height="18"/>
+      <rect x="66" y="151" width="104" height="18"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,35 @@
+{
+  "name": "xrpl365-alphanet-barrage",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build && node scripts/prerender-meta.mjs",
+    "og:render": "node scripts/render-og-cards.mjs && node scripts/render-icons.mjs",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.0",
+    "@noble/post-quantum": "^0.7.1",
+    "@noble/secp256k1": "^3.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ripple-address-codec": "^5.0.1",
+    "ripple-binary-codec": "^2.11.1",
+    "ripple-keypairs": "^3.1.0",
+    "xrpl": "^5.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.97.0",
+    "playwright": "^1.66.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3"
+  }
+}

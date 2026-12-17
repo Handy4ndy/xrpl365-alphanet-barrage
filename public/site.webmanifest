@@ -1,0 +1,21 @@
+{
+  "name": "XRPL 365 AlphaNet Barrage",
+  "short_name": "Barrage",
+  "description": "Browser-only AlphaNet Barrage lab. An XRPL 365 product. Not affiliated with the XRPL Foundation.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07080f",
+  "theme_color": "#07080f",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
