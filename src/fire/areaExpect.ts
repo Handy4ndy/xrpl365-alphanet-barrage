@@ -52,11 +52,13 @@ const EXTRA_PER_LANE: Record<string, number> = {
 };
 
 export type AreaProgressModel = {
-  /** Fixed plan target for this lap (does not grow with submitted). */
+  /** Progress denominator for this lap (plan target, or submitted if the rail went past plan). */
   expected: number;
-  /** 0–100 against the plan target. */
+  /** Planned cells before any overrun (0 when unknown). */
+  planned: number;
+  /** 0–100 against expected. */
   fillPct: number;
-  /** How many submitted past the plan target. */
+  /** How many submitted past the plan target (0 when on or under plan). */
   overflow: number;
   /** Barrage still feeding this area (or area incomplete). */
   live: boolean;
@@ -111,11 +113,13 @@ export function areaProgressModel(opts: {
       ? opts.keys
       : ALPHA_KEY_TYPES.slice(0, Math.max(1, opts.laneCount || ALPHA_KEY_TYPES.length));
   const planned = planAreaCells(area, keys, lap);
-  const expected = planned > 0 ? planned : Math.max(submitted, 1);
   const overflow = planned > 0 ? Math.max(0, submitted - planned) : 0;
+  // When the rail records legitimate extras (retries, heal publishes), grow the
+  // denominator so the bar reads complete instead of "41/38 · +3".
+  const expected = Math.max(planned > 0 ? planned : 1, submitted > 0 ? submitted : 1);
   const fillPct = Math.min(100, Math.round((submitted / Math.max(1, expected)) * 100));
   const recent = opts.lastAtMs != null && now - opts.lastAtMs < 12_000;
-  const incomplete = submitted < expected;
-  const live = running && (incomplete || recent || overflow > 0);
-  return { expected, fillPct, overflow, live };
+  const incomplete = planned > 0 ? submitted < planned : submitted < expected;
+  const live = running && (incomplete || recent);
+  return { expected, planned, fillPct, overflow, live };
 }

@@ -746,6 +746,8 @@ export async function runRailStage(opts: RailStageOpts): Promise<{ steps: number
         }
       }
 
+      // PQKeySet itself (stepIndex -1) is the publish. Do not also run beforeStep
+      // publish or Quantum signing gets a duplicate Reel row and a false +N overflow.
       if (s.stepIndex !== -1 && signerW.keyType === "uov") {
         await uov.beforeStep(signerW, ctx);
         if (s.step.cosignBy && eng[s.step.cosignBy]?.keyType === "uov") {

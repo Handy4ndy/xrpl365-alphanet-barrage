@@ -68,8 +68,9 @@ function AreaProgress({
     lastAtMs,
     nowMs,
   });
-  const countLabel =
-    model.overflow > 0 ? `${total}/${model.expected} · +${model.overflow}` : `${total}/${model.expected}`;
+  // Show submitted/expected only. Extras grow expected in areaProgressModel so we
+  // never surface a confusing "+N" past the plan.
+  const countLabel = `${total}/${model.expected}`;
   return (
     <div className="mb-reel-preview">
       <div className="mb-reel-stat-cards">
