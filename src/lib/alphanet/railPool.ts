@@ -23,7 +23,7 @@ export const POOL: { name: PoolName; keyType: LabKeyType; why: string }[] = [
   { name: "Carol", keyType: "ed25519", why: "Third actor (second holder, backup, guardian)." },
   { name: "Issuer", keyType: "ed25519", why: "Issues the IOUs and MPTs. its DefaultRipple is reset in Unwind." },
   { name: "Clawback Issuer", keyType: "ed25519", why: "Only for clawback sets: asfAllowTrustLineClawback can never be cleared, so one shared wallet carries it." },
-  { name: "Dilithium", keyType: "dilithium", why: "Quantum: signs with a Dilithium key." },
+  { name: "Dilithium", keyType: "dilithium", why: "Quantum: signs with an ML-DSA-44 key." },
   { name: "UOV", keyType: "uov", why: "Quantum: signs with a UOV key (its PQ key stays on ledger)." },
   { name: "Falcon", keyType: "falcon", why: "Quantum: signs with a Falcon key (inline 897-byte public key)." },
   { name: "ML-DSA-65", keyType: "ml-dsa-65", why: "Quantum: signs with an ML-DSA-65 key (inline 1,952-byte public key)." },

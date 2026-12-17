@@ -27,7 +27,7 @@ export const ALPHANET_KEY_TYPES: LabKeyType[] = [
 
 /** Short tag for pickers and badges. */
 export function keyTypeTag(t: string | undefined): string {
-  if (t === "dilithium") return "Dilithium";
+  if (t === "dilithium") return "ML-DSA-44";
   if (t === "uov") return "UOV";
   if (t === "falcon") return "Falcon";
   if (t === "ml-dsa-65") return "ML-DSA-65";
@@ -38,7 +38,7 @@ export function keyTypeTag(t: string | undefined): string {
 
 /** Longer label: what the key is and what it needs. */
 export function keyTypeLong(t: string | undefined): string {
-  if (t === "dilithium") return "Dilithium (ML-DSA-44), post quantum, needs the Quantum amendment";
+  if (t === "dilithium") return "ML-DSA-44, post quantum, needs the Quantum amendment";
   if (t === "uov") return "UOV, post quantum, needs QuantumUOV and a one time PQKeySet";
   if (t === "falcon") return "Falcon (FALCON-512), post quantum, needs the QuantumFalcon amendment";
   if (t === "ml-dsa-65") return "ML-DSA-65, post quantum, needs the QuantumMLDSA65 amendment";

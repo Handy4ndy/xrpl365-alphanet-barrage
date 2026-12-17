@@ -56,10 +56,10 @@ export const FAMILIES: FamilyDef[] = [
   {
     id: "quantum",
     title: "Quantum signing",
-    blurb: "Dilithium, UOV, Falcon, ML-DSA-65, Sphincs and SHRINCS post quantum keys, and passkeys.",
+    blurb: "ML-DSA-44, UOV, Falcon, ML-DSA-65, Sphincs and SHRINCS post quantum keys, and passkeys.",
     overview: [
-      "AlphaNet accounts can sign with post quantum keys (Dilithium, UOV, Falcon, ML-DSA-65, Sphincs. SHRINCS card tracks validator keys) and with passkeys. These recipes use their own brand new wallets of the key type they demonstrate.",
-      "The rail runs Dilithium first, then UOV (PQKeySet), Falcon, ML-DSA-65, Sphincs, then passkeys. SHRINCS waits on browser WASM.",
+      "AlphaNet accounts can sign with post quantum keys (ML-DSA-44, UOV, Falcon, ML-DSA-65, Sphincs. SHRINCS card tracks validator keys) and with passkeys. These recipes use their own brand new wallets of the key type they demonstrate.",
+      "The rail runs ML-DSA-44 first, then UOV (PQKeySet), Falcon, ML-DSA-65, Sphincs, then passkeys. SHRINCS waits on browser WASM.",
     ],
     members: ["Quantum", "QuantumUOV", "QuantumFalcon", "QuantumMLDSA65", "QuantumSphincs", "QuantumShrincs", "Passkey"],
   },

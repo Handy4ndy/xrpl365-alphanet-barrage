@@ -52,15 +52,15 @@ export const RECIPES: Record<string, Recipe[]> = {
   Quantum: [
     {
       id: "pq-dilithium-basic",
-      title: "Sign with Dilithium: AccountSet, Payment and a regular key",
-      summary: "Two new Dilithium (ML-DSA-44) wallets. A signs an AccountSet and a Payment to B, then names B (also Dilithium) as its regular key and removes it again.",
+      title: "Sign with ML-DSA-44: AccountSet, Payment and a regular key",
+      summary: "Two new ML-DSA-44 wallets. A signs an AccountSet and a Payment to B, then names B (also ML-DSA-44) as its regular key and removes it again.",
       wallets: 2,
       freshWallets: true,
       keyType: "dilithium",
       steps: [
-        { id: "acctset", label: "AccountSet signed with Dilithium", as: "A", tx: { TransactionType: "AccountSet", Domain: "616C7068616E65742E646576" }, note: "1,312 byte key and 2,420 byte signature. the fee is unchanged." },
-        { id: "pay", label: "Payment of 1 XRP to B, signed with Dilithium", as: "A", tx: { TransactionType: "Payment", Destination: "{{B}}", Amount: "1000000" } },
-        { id: "regkey", label: "SetRegularKey to B's Dilithium address", as: "A", tx: { TransactionType: "SetRegularKey", RegularKey: "{{B}}" } },
+        { id: "acctset", label: "AccountSet signed with ML-DSA-44", as: "A", tx: { TransactionType: "AccountSet", Domain: "616C7068616E65742E646576" }, note: "1,312 byte key and 2,420 byte signature. the fee is unchanged." },
+        { id: "pay", label: "Payment of 1 XRP to B, signed with ML-DSA-44", as: "A", tx: { TransactionType: "Payment", Destination: "{{B}}", Amount: "1000000" } },
+        { id: "regkey", label: "SetRegularKey to B's ML-DSA-44 address", as: "A", tx: { TransactionType: "SetRegularKey", RegularKey: "{{B}}" } },
         { id: "clear", label: "SetRegularKey with no key (remove it)", as: "A", tx: { TransactionType: "SetRegularKey" } },
       ],
     },

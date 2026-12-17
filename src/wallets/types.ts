@@ -20,7 +20,7 @@ export const ALPHA_KEY_TYPES: BarrageKeyType[] = [
 export const KEY_LABEL: Record<BarrageKeyType, string> = {
   ed25519: "Ed25519",
   secp256k1: "secp256k1",
-  dilithium: "Dilithium",
+  dilithium: "ML-DSA-44",
   uov: "UOV",
   falcon: "Falcon",
   "ml-dsa-65": "ML-DSA-65",

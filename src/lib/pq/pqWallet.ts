@@ -37,7 +37,7 @@ export type LabKeyType =
 export const LAB_KEY_TYPES: LabKeyType[] = ["ed25519", "secp256k1", "dilithium"];
 
 export function labKeyTypeLabel(t: LabKeyType): string {
-  if (t === "dilithium") return "Dilithium (quantum)";
+  if (t === "dilithium") return "ML-DSA-44 (quantum)";
   if (t === "uov") return "UOV (quantum)";
   if (t === "falcon") return "Falcon (quantum)";
   if (t === "ml-dsa-65") return "ML-DSA-65 (quantum)";
@@ -171,7 +171,7 @@ export function pqKeyNameForAddress(address: unknown): string {
   if (falconAddresses.has(a)) return "Falcon";
   if (mldsa65Addresses.has(a)) return "ML-DSA-65";
   if (sphincsAddresses.has(a)) return "Sphincs";
-  if (pqAddresses.has(a)) return "Dilithium";
+  if (pqAddresses.has(a)) return "ML-DSA-44";
   return "";
 }
 
@@ -327,7 +327,7 @@ export function assertPqSupportsTx(signer: unknown, tx: AnyTx): void {
             ? "ML-DSA-65"
             : signer instanceof SphincsWallet
               ? "Sphincs"
-              : "Dilithium";
+              : "ML-DSA-44";
     throw new Error(
       `${name} (quantum) wallets do not support ${why} yet. Use an Ed25519 or secp256k1 wallet for this transaction.`,
     );
@@ -335,13 +335,13 @@ export function assertPqSupportsTx(signer: unknown, tx: AnyTx): void {
 }
 
 /**
- * Stock Wallet for flows Dilithium does not support in v1 (Batch, co-sign, sponsor, Resubmit).
- * Throws a clear error when the seed belongs to a registered Dilithium wallet.
+ * Stock Wallet for flows ML-DSA-44 does not support in v1 (Batch, co-sign, sponsor, Resubmit).
+ * Throws a clear error when the seed belongs to a registered PQ wallet.
  */
 export function stockWalletFromSeed(seed: string, flow: string): Wallet {
   if (isRegisteredPqSeed(seed)) {
     throw new Error(
-      `Quantum (Dilithium or UOV) wallets do not support ${flow} yet. Use an Ed25519 or secp256k1 wallet for this.`,
+      `Quantum (ML-DSA-44 or UOV) wallets do not support ${flow} yet. Use an Ed25519 or secp256k1 wallet for this.`,
     );
   }
   return walletFromSeed(seed) as Wallet;
