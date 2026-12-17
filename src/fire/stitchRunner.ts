@@ -7,6 +7,7 @@ import type { BarrageKeyType } from "../wallets/types";
 import { BATCH_MAX_INNERS, batchGate } from "./batchAllowed";
 import { runBatchOrFallback, type BatchItem } from "./batchSubmit";
 import { afterStep, buildStep, retryableAfterWait, retryableEscrowCreateStale, type Artifacts, type BuildCtx } from "./builders";
+import { fetchTxRaw, txSequence, type ResumeDoneMap } from "./resume";
 import {
   NetCache,
   blankRecord,
@@ -124,6 +125,13 @@ export type StitchDeps = {
   /** Publish UOV PQKeySet before this wallet's first submit. */
   beforeStep?: (w: FireWallet, ctx: EngineCtx) => Promise<void>;
   onNoPqKey?: (w: FireWallet, ctx: EngineCtx) => Promise<boolean>;
+  /**
+   * Continue: stepIds already on the Reel for this lane+lap.
+   * Those steps are not re-submitted (and do not append duplicate Reel rows).
+   */
+  resumeDone?: ResumeDoneMap;
+  /** Continue after Alpha started: skip the whole core pathway. */
+  skipCore?: boolean;
 };
 
 class Aborted extends Error {
@@ -277,6 +285,13 @@ export async function runStitchLane(
     checkAbort();
     const spend0 = await balances();
     const firstLap = spend0.H === null || spend0.T === null;
+    if (deps.skipCore) {
+      ev("running", undefined, "Core already done (resuming Alpha)");
+      summary.state = "done";
+      summary.laps = 1;
+      return summary;
+    }
+
     if (!(await topUp(firstLap))) {
       ev("starved", undefined, "Lane stopped: not enough XRP.");
       return summary;
@@ -285,6 +300,7 @@ export async function runStitchLane(
     const art: Artifacts = {};
     const bctx: BuildCtx = { lap, runTag, wallets, art, nowUnix, has: deps.has };
     const deferred: { step: BarrageStep; notBefore: number }[] = [];
+    const resumeDone = deps.resumeDone;
 
     const runOne = async (step: BarrageStep): Promise<void> => {
       if (step.kind === "rpc") {
@@ -371,6 +387,17 @@ export async function runStitchLane(
       const { step, skip } = plan[pi]!;
       checkAbort();
       await runReadyDeferred();
+      if (resumeDone?.has(step.id)) {
+        const prior = resumeDone.get(step.id)!;
+        ev("running", step.id, undefined, undefined, pathOf(step));
+        // Rebuild ephemeral art (escrow windows, etc.) then hydrate IDs from the prior hash.
+        const built = buildStep(step.id, bctx);
+        if (prior.hash && !("skip" in built)) {
+          const raw = await fetchTxRaw(deps.rpc, prior.hash);
+          if (raw) afterStep(step.id, bctx, { sequence: txSequence(raw), raw });
+        }
+        continue;
+      }
       if (skip) {
         const r = blankRecord(eng, { ...step, kind: step.kind === "rpc" ? "rpc" : "tx" }, wallets[step.role as FireRole].address);
         r.skipped = true;

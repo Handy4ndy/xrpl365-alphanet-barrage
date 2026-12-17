@@ -107,7 +107,7 @@ export function StartConfirmModal({
           {hasInterrupted ? (
             <li>
               An interrupted run is still loaded. This starts a <strong>new</strong> run. Use <strong>Continue</strong>{" "}
-              on the banner to resume the old one instead.
+              on the banner to pick up each unfinished lane from the next step instead.
             </li>
           ) : null}
           {willOverwrite ? (

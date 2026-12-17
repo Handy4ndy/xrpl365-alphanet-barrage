@@ -13,6 +13,7 @@ import { makePayloadSigner, trioFromCast } from "./sign";
 import { runStitchLane, type LaneState, type StitchSummary } from "./stitchRunner";
 import type { ReelScore } from "./types";
 import { makeUovHooks } from "./uovPublish";
+import type { ResumeDoneMap } from "./resume";
 
 export type CoreProgress = {
   keyType: BarrageKeyType;
@@ -136,6 +137,8 @@ export type RunCorePathwayOpts = {
   enabled?: Set<string> | null;
   reserve?: { base: number; inc: number };
   includeTimed?: boolean;
+  resumeDone?: ResumeDoneMap;
+  skipCore?: boolean;
 };
 
 /** Run BARRAGE_STEPS for one key lane. */
@@ -183,6 +186,8 @@ export async function runCorePathway(opts: RunCorePathwayOpts): Promise<StitchSu
     has: (a) => (opts.enabled ?? probe.enabled)?.has(a) ?? true,
     beforeStep: (w, ctx) => uov.beforeStep(w, ctx),
     onNoPqKey: (w, ctx) => uov.onNoPqKey(w, ctx),
+    resumeDone: opts.resumeDone,
+    skipCore: opts.skipCore,
   }, opts.net);
 }
 

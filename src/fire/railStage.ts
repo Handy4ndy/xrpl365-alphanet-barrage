@@ -33,6 +33,7 @@ import type { FireWallet, PayloadSigner } from "./sign";
 import { castToFireWallet } from "./sign";
 import type { BarrageStep } from "./steps";
 import { hasPublishedKey, makeUovHooks } from "./uovPublish";
+import { fetchTxRaw, txEngineResult, type ResumeDoneMap } from "./resume";
 
 const LABELS = ["A", "B", "C", "D"] as const;
 const XRP = 1_000_000;
@@ -79,6 +80,8 @@ export type RailStageOpts = {
   onRecord: (r: BarrageRecord) => void;
   onProgress?: (p: RailProgress) => void;
   sleep?: (ms: number) => Promise<void>;
+  /** Continue: Alpha stepIds (axN) already on the Reel for this lane+lap. */
+  resumeDone?: ResumeDoneMap;
 };
 
 class Aborted extends Error {}
@@ -384,6 +387,8 @@ export async function runRailStage(opts: RailStageOpts): Promise<{ steps: number
     let lastEnd = 0;
     let setOk = true;
 
+    const resumeDone = opts.resumeDone;
+
     for (let pi = 0; pi < plan.length; pi++) {
       const s = plan[pi]!;
       checkAbort();
@@ -435,6 +440,34 @@ export async function runRailStage(opts: RailStageOpts): Promise<{ steps: number
             }
           }
         }
+      }
+      if (resumeDone?.has(s.id)) {
+        const prior = resumeDone.get(s.id)!;
+        if (prior.hash && s.stepIndex !== -1) {
+          const raw = await fetchTxRaw(rpc, prior.hash);
+          const er = prior.result || txEngineResult(raw) || "";
+          if (raw && er === "tesSUCCESS") {
+            runs.push({
+              stepId: s.step.id,
+              txType: s.tt,
+              engineResult: "tesSUCCESS",
+              hash: prior.hash,
+              raw,
+              expected: s.expected,
+            });
+          }
+          if (
+            s.expected === "tesSUCCESS" &&
+            er &&
+            er !== "tesSUCCESS" &&
+            er !== "skipped"
+          ) {
+            setOk = false;
+          }
+        }
+        steps += 1;
+        lastEnd = Date.now();
+        continue;
       }
       if (!setOk) {
         skipRow(s, "An earlier step in this set did not complete.");

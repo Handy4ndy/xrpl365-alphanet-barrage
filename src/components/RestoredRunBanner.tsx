@@ -48,7 +48,7 @@ export function RestoredRunBanner({ onGoWallets, testId = "xb-restored-note" }: 
         <p className="mb-muted-text" style={{ margin: 0, fontSize: 13, lineHeight: 1.45, flex: 1, minWidth: 0 }}>
           {restoredNote ||
             (canContinue
-              ? `Interrupted run ready to resume (lap ${Math.max(1, lap)}).`
+              ? `Interrupted run ready to resume from where it stopped (lap ${Math.max(1, lap)}).`
               : "Restored run loaded. Start a new Barrage when ready.")}
         </p>
         <div className="mb-restored-actions">
@@ -57,7 +57,11 @@ export function RestoredRunBanner({ onGoWallets, testId = "xb-restored-note" }: 
               type="button"
               className="mb-btn mb-btn-primary"
               disabled={!ready || running}
-              title={ready ? "Resume unfinished lanes on this run" : "Set up wallets first"}
+              title={
+                ready
+                  ? "Pick up each unfinished lane from the next step (Reel progress stays)"
+                  : "Set up wallets first"
+              }
               data-testid="xb-continue-barrage"
               onClick={() => {
                 setResetConfirm(false);

@@ -12,6 +12,7 @@ import type { BarrageRecord } from "../fire/engine";
 import { laneProgressLabel, parseWaitEndsAtMs } from "../fire/progressLabel";
 import { recordToReelFields } from "../fire/runCore";
 import { CONTINUOUS_MAX_LAPS, runAllMatrixLanes } from "../fire/runMatrix";
+import { resumeDoneForLane } from "../fire/resume";
 import type { ReelRow } from "../fire/types";
 import { fetchNodeStatus, subscribeLedgers, type NodeStatus } from "../net/alphanet";
 import { networkTps, pushSample, type LedgerSample } from "../net/meter";
@@ -595,21 +596,27 @@ export function BarrageSessionProvider({ children }: { children: ReactNode }) {
     setPhase("running");
     setStoppedAt(null);
     cellsSinceCheckpoint.current = 0;
+    // Fold in-flight metrics into prior rollups so Continue does not wipe Stats.
+    priorKeyStatsRef.current = mergeKeyStats(
+      priorKeyStatsRef.current,
+      aggregateKeyStats(metricsRef.current),
+    );
     metricsRef.current = [];
+    setLiveKeyStats(priorKeyStatsRef.current);
     setLap(startLap);
     lapRef.current = startLap;
 
+    // Mid-lane resume: keep Reel rows and done counts. Only mark unfinished lanes running.
+    // (Old behaviour wiped those rows and restarted each unfinished lane from step 1.)
+    const resumeDoneByLane: Partial<Record<BarrageKeyType, ReturnType<typeof resumeDoneForLane>>> = {};
     if (!allDone) {
-      const drop = new Set(unfinished);
-      setReelRows((prev) => {
-        const next = prev.filter((r) => !(drop.has(r.lane) && (r.lap || 1) === lapNow));
-        reelRowsRef.current = next;
-        return next;
-      });
+      for (const k of unfinished) {
+        resumeDoneByLane[k] = resumeDoneForLane(reelRowsRef.current, k, lapNow);
+      }
       setLanes((prev) => {
         const next = prev.map((l) =>
-          drop.has(l.keyType)
-            ? { ...l, status: "running" as const, done: 0, text: undefined, waitEndsAtMs: null }
+          unfinished.includes(l.keyType)
+            ? { ...l, status: "running" as const, text: undefined, waitEndsAtMs: null }
             : l,
         );
         lanesRef.current = next;
@@ -669,6 +676,7 @@ export function BarrageSessionProvider({ children }: { children: ReactNode }) {
           wallets,
           keyTypes: keyTypesForLater,
           resumeKeyTypes: allDone ? undefined : resume,
+          resumeDoneByLane: allDone ? undefined : resumeDoneByLane,
           runId: id,
           signal: ac.signal,
           continuous: cont,

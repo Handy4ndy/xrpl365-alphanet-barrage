@@ -14,6 +14,7 @@ import { castToFireWallet, makePayloadSigner } from "./sign";
 import type { StitchSummary } from "./stitchRunner";
 import { runFinalSweep, runRailStage, tidyAfterCore, type RailProgress } from "./railStage";
 import { makeUovHooks } from "./uovPublish";
+import type { ResumeDoneMap } from "./resume";
 
 export type MatrixProgress = CoreProgress | (RailProgress & { text?: string });
 
@@ -30,6 +31,8 @@ export type RunMatrixLaneOpts = {
   net?: NetCache;
   enabled?: Set<string> | null;
   reserve?: { base: number; inc: number };
+  resumeDone?: ResumeDoneMap;
+  skipCore?: boolean;
 };
 
 export type MatrixLaneSummary = StitchSummary & { railSteps?: number };
@@ -123,27 +126,31 @@ export async function runFullMatrixLap(opts: RunMatrixLaneOpts): Promise<MatrixL
     net,
     enabled: opts.enabled ?? probe.enabled ?? undefined,
     reserve: opts.reserve || probe.reserve,
+    resumeDone: opts.resumeDone,
+    skipCore: opts.skipCore,
   });
 
   if (opts.signal?.aborted || core.state === "aborted" || core.state === "failed" || core.state === "starved") {
     return core;
   }
 
-  opts.onProgress?.({ keyType: opts.keyType, state: "running", lap, text: "Tidy after core" });
-  await tidyAfterCore({
-    runId,
-    keyType: opts.keyType,
-    wallets: opts.wallets,
-    rpc,
-    definitions,
-    sign,
-    net,
-    lap,
-    networkId: NETWORK_ID,
-    networkLabel: NETWORK_LABEL,
-    onRecord: (r) => opts.onRecord?.(r),
-    signal: opts.signal,
-  });
+  if (!opts.skipCore) {
+    opts.onProgress?.({ keyType: opts.keyType, state: "running", lap, text: "Tidy after core" });
+    await tidyAfterCore({
+      runId,
+      keyType: opts.keyType,
+      wallets: opts.wallets,
+      rpc,
+      definitions,
+      sign,
+      net,
+      lap,
+      networkId: NETWORK_ID,
+      networkLabel: NETWORK_LABEL,
+      onRecord: (r) => opts.onRecord?.(r),
+      signal: opts.signal,
+    });
+  }
 
   if (opts.signal?.aborted) return { ...core, state: "aborted" };
 
@@ -163,6 +170,7 @@ export async function runFullMatrixLap(opts: RunMatrixLaneOpts): Promise<MatrixL
     networkLabel: NETWORK_LABEL,
     onRecord: (r) => opts.onRecord?.(r),
     onProgress: (p) => opts.onProgress?.(p),
+    resumeDone: opts.resumeDone,
   });
 
   if (opts.signal?.aborted) return { keyType: opts.keyType, state: "aborted", laps: core.laps, railSteps: rail.steps };
@@ -208,6 +216,11 @@ export type RunAllMatrixOpts = {
   onLap?: (lap: number) => void;
   /** Called after all lanes finish a lap, before Continuous rebank. */
   onLapBarrier?: (lap: number) => void;
+  /**
+   * Continue: per-lane stepIds already on the Reel for the resume lap.
+   * Only applied on the first batch (unfinished lanes).
+   */
+  resumeDoneByLane?: Partial<Record<BarrageKeyType, ResumeDoneMap>>;
 };
 
 /** Continuous auto-stops after this many laps (Stats keeps up to 3 comparable runs). */
@@ -242,10 +255,13 @@ export async function runAllMatrixLanes(opts: RunAllMatrixOpts): Promise<MatrixL
     if (opts.signal?.aborted) break;
     opts.onLap?.(lap);
     const batch = firstBatch && resume.length ? resume : ready;
+    const applyResume = firstBatch;
     firstBatch = false;
     last = await Promise.all(
-      batch.map((keyType, i) =>
-        runFullMatrixLap({
+      batch.map((keyType, i) => {
+        const resumeDone = applyResume ? opts.resumeDoneByLane?.[keyType] : undefined;
+        const skipCore = Boolean(resumeDone && [...resumeDone.keys()].some((id) => /^ax\d+/i.test(id)));
+        return runFullMatrixLap({
           keyType,
           wallets,
           signal: opts.signal,
@@ -258,8 +274,10 @@ export async function runAllMatrixLanes(opts: RunAllMatrixOpts): Promise<MatrixL
           net,
           enabled: probe.enabled,
           reserve: probe.reserve,
-        }),
-      ),
+          resumeDone,
+          skipCore,
+        });
+      }),
     );
     if (!opts.continuous || opts.signal?.aborted) break;
     if (lap >= CONTINUOUS_MAX_LAPS) {
