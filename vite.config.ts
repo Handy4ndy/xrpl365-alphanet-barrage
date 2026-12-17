@@ -1,8 +1,8 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// Local: "/". GitHub Pages project site: VITE_BASE=/xrpl365-alphanet-barrage/
-// Also set VITE_SITE_ORIGIN=https://handy4ndy.github.io/xrpl365-alphanet-barrage for absolute OG URLs.
+// Local: "/". GitHub Pages project site: VITE_BASE=/alphanet-barrage/
+// Also set VITE_SITE_ORIGIN=https://xrpl365.github.io/alphanet-barrage for absolute OG URLs.
 export default defineConfig({
   plugins: [react()],
   base: process.env.VITE_BASE || "/",

@@ -1,7 +1,7 @@
 /**
  * Canonical site origin for absolute OG / share URLs.
  * Set VITE_SITE_ORIGIN at build time for GitHub Pages
- * (e.g. https://handy4ndy.github.io/xrpl365-alphanet-barrage).
+ * (e.g. https://xrpl365.github.io/alphanet-barrage).
  * Share links fall back to window.location.origin when unset.
  */
 export const SITE_ORIGIN_ENV = (import.meta.env.VITE_SITE_ORIGIN as string | undefined)?.replace(/\/$/, "") || "";

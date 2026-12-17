@@ -5,7 +5,8 @@ Standalone, **browser-only** AlphaNet Barrage. Vite + React + TypeScript → sta
 - **Network:** AlphaNet only (Network ID `24100`, `wss://alphanet.ws.xrplf.org`)
 - **Visuals:** XRPL 365 chrome (same tokens as MaxBalance `/prototype/amendments/365`)
 - **No backend.** No xrpdev API. Keys stay in the browser.
-- **Live:** [https://handy4ndy.github.io/xrpl365-alphanet-barrage/](https://handy4ndy.github.io/xrpl365-alphanet-barrage/) (GitHub Pages)
+- **Live:** [https://xrpl365.github.io/alphanet-barrage/](https://xrpl365.github.io/alphanet-barrage/) (GitHub Pages)
+- **Repo:** [xrpl365/alphanet-barrage](https://github.com/xrpl365/alphanet-barrage)
 
 ## What it does
 
@@ -39,8 +40,8 @@ Per-page title, description, Open Graph and Twitter cards are prerendered into `
 CI builds with:
 
 ```text
-VITE_BASE=/xrpl365-alphanet-barrage/
-VITE_SITE_ORIGIN=https://handy4ndy.github.io/xrpl365-alphanet-barrage
+VITE_BASE=/alphanet-barrage/
+VITE_SITE_ORIGIN=https://xrpl365.github.io/alphanet-barrage
 ```
 
 `dist/404.html` is the SPA fallback for deep links on GitHub Pages. Share uses the header **Share** button (Web Share API, else clipboard + X intent).
