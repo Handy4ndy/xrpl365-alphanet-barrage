@@ -1,9 +1,14 @@
 /**
  * Expected Reel cell counts per feature area.
- * Progress uses a fixed plan target so late rows do not stretch "100%" forever.
+ *
+ * Pass only the key lanes that actually appear in that area's Reel rows.
+ * Using every Barrage lane over-plans areas that only ran on a subset.
  *
  * Core and Alpha can share an area title (e.g. Lending). Targets ADD both.
  * Quantum recipes differ per key - sum each Ready key's plan, do not use ed25519×N.
+ *
+ * When submitted goes past plan (retries, heal publishes), the progress
+ * denominator grows to submitted so the UI stays at N/N instead of N/M · +K.
  */
 import { FAMILIES } from "../lib/alphanet/families";
 import { LANE_NAMES, ALPHA_KEY_TYPES, type BarrageKeyType } from "../wallets/types";
@@ -66,7 +71,6 @@ export type AreaProgressModel = {
 
 /**
  * Plan cells for one area on one lap across the given Ready key lanes.
- * Never uses `submitted` as the denominator.
  */
 export function planAreaCells(area: string, keys: BarrageKeyType[], lap: number): number {
   const laps = Math.max(1, lap);

@@ -51,6 +51,7 @@ function AreaProgress({
 }: {
   area: string;
   tally: Tally;
+  /** Key lanes that have cells in this area (not every Barrage column). */
   keys: BarrageKeyType[];
   lap: number;
   running: boolean;
@@ -68,9 +69,9 @@ function AreaProgress({
     lastAtMs,
     nowMs,
   });
-  // Show submitted/expected only. Extras grow expected in areaProgressModel so we
-  // never surface a confusing "+N" past the plan.
+  // submitted/expected only. areaProgressModel grows expected past plan so no "+N".
   const countLabel = `${total}/${model.expected}`;
+  const fillPct = Math.max(0, Math.min(100, model.fillPct));
   return (
     <div className="mb-reel-preview">
       <div className="mb-reel-stat-cards">
@@ -93,7 +94,7 @@ function AreaProgress({
           <p className="mb-mono mb-reel-bar-count">{countLabel}</p>
         </div>
         <div className="mb-reel-progress-track" aria-hidden>
-          <span className="mb-reel-seg mb-reel-seg-run" style={{ width: `${model.fillPct}%` }} />
+          <span className="mb-reel-seg mb-reel-seg-run" style={{ width: `${fillPct}%` }} />
         </div>
       </div>
     </div>
@@ -169,9 +170,24 @@ function AreaBlock({
   running: boolean;
   nowMs: number;
 }) {
-  const tally = useMemo(() => tallyRows(rows), [rows]);
+  const lapN = Math.max(1, lap || 1);
+  /** Progress follows the active lap when Continuous kept prior-lap cells. */
+  const progressRows = useMemo(() => {
+    const forLap = rows.filter((r) => (r.lap || 1) === lapN);
+    return forLap.length ? forLap : rows;
+  }, [rows, lapN]);
+  const tally = useMemo(() => tallyRows(progressRows), [progressRows]);
+  /** Plan only the keys that actually have cells in this area. */
+  const areaKeys = useMemo(() => {
+    const seen = new Set(progressRows.map((r) => r.lane));
+    const ordered = ALPHA_KEY_TYPES.filter((k) => seen.has(k));
+    return ordered.length ? ordered : lanes;
+  }, [progressRows, lanes]);
   const matrix = useMemo(() => buildMatrix(rows, lanes), [rows, lanes]);
-  const lastAtMs = useMemo(() => rows.reduce((m, r) => Math.max(m, r.atMs || 0), 0), [rows]);
+  const lastAtMs = useMemo(
+    () => progressRows.reduce((m, r) => Math.max(m, r.atMs || 0), 0),
+    [progressRows],
+  );
 
   return (
     <div className={`mb-reel-area${expanded ? " is-open" : ""}`} data-testid={`xb-reel-area-${area}`}>
@@ -183,8 +199,8 @@ function AreaBlock({
         <AreaProgress
           area={area}
           tally={tally}
-          keys={lanes}
-          lap={lap}
+          keys={areaKeys}
+          lap={1}
           running={running}
           lastAtMs={lastAtMs || undefined}
           nowMs={nowMs}
